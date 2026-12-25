@@ -64,11 +64,11 @@ Then open: **http://localhost:5173**
 
 | Need | Document | Time |
 |------|----------|------|
-| **Get started now** | [QUICK_START.md](./QUICK_START.md) | 5 min |
-| **Find what you need** | [DOCUMENTATION_INDEX.md](./DOCUMENTATION_INDEX.md) | 10 min |
-| **Understand architecture** | [PLUGIN_REVIEW.md](./PLUGIN_REVIEW.md) | 15 min |
+| **Get started now** | [QUICK_START.md](../guides/QUICK_START.md) | 5 min |
+| **Find what you need** | [DOCUMENTATION_INDEX.md](../DOCUMENTATION_INDEX.md) | 10 min |
+| **Understand architecture** | [PLUGIN_REVIEW.md](../plugin-review/PLUGIN_REVIEW.md) | 15 min |
 | **System overview** | [VOICE_SERVICE_READY.md](./VOICE_SERVICE_READY.md) | 20 min |
-| **Verify everything works** | [INTEGRATION_VERIFICATION.md](./INTEGRATION_VERIFICATION.md) | 10 min |
+| **Verify everything works** | [INTEGRATION_VERIFICATION.md](../testing/INTEGRATION_VERIFICATION.md) | 10 min |
 | **Troubleshoot issues** | [PRODUCTION_BACKEND_STATUS.md](./PRODUCTION_BACKEND_STATUS.md) | varies |
 
 ---
@@ -318,9 +318,9 @@ See [PRODUCTION_BACKEND_STATUS.md](./PRODUCTION_BACKEND_STATUS.md) for more trou
 
 ## 📞 Support Resources
 
-- **Quick Start**: [QUICK_START.md](./QUICK_START.md)
-- **Full Index**: [DOCUMENTATION_INDEX.md](./DOCUMENTATION_INDEX.md)
-- **Architecture**: [PLUGIN_REVIEW.md](./PLUGIN_REVIEW.md)
+- **Quick Start**: [QUICK_START.md](../guides/QUICK_START.md)
+- **Full Index**: [DOCUMENTATION_INDEX.md](../DOCUMENTATION_INDEX.md)
+- **Architecture**: [PLUGIN_REVIEW.md](../plugin-review/PLUGIN_REVIEW.md)
 - **Troubleshooting**: [PRODUCTION_BACKEND_STATUS.md](./PRODUCTION_BACKEND_STATUS.md)
 
 ---

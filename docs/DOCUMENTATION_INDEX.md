@@ -8,14 +8,14 @@
 ## 🚀 Start Here
 
 ### Quick Start (5 minutes)
-👉 **[QUICK_START.md](./QUICK_START.md)**
+👉 **[QUICK_START.md](guides/QUICK_START.md)**
 - How to start all services
 - How to access the app
 - Basic testing steps
 - Troubleshooting common issues
 
 ### Deployment Status
-👉 **[DEPLOYMENT_COMPLETE.md](./DEPLOYMENT_COMPLETE.md)**
+👉 **[DEPLOYMENT_COMPLETE.md](status/DEPLOYMENT_COMPLETE.md)**
 - Complete deployment checklist
 - All services verified and running
 - Architecture highlights
@@ -26,7 +26,7 @@
 ## 🔍 Detailed Guides
 
 ### System Overview & Integration
-**[VOICE_SERVICE_READY.md](./VOICE_SERVICE_READY.md)**
+**[VOICE_SERVICE_READY.md](status/VOICE_SERVICE_READY.md)**
 - Complete system architecture
 - All running services documented
 - Endpoint reference guide
@@ -35,7 +35,7 @@
 - Phase 2-5 roadmap
 
 ### Integration Verification
-**[INTEGRATION_VERIFICATION.md](./INTEGRATION_VERIFICATION.md)**
+**[INTEGRATION_VERIFICATION.md](testing/INTEGRATION_VERIFICATION.md)**
 - Service status check
 - Configuration verification
 - Endpoint testing results
@@ -43,7 +43,7 @@
 - Production readiness checklist
 
 ### Architecture & Best Practices
-**[PLUGIN_REVIEW.md](./PLUGIN_REVIEW.md)**
+**[PLUGIN_REVIEW.md](plugin-review/PLUGIN_REVIEW.md)**
 - Architecture patterns used
 - Why decisions were made
 - Discovery checklist for new developers
@@ -51,7 +51,7 @@
 - Future guidelines
 
 ### Troubleshooting
-**[PRODUCTION_BACKEND_STATUS.md](./PRODUCTION_BACKEND_STATUS.md)**
+**[PRODUCTION_BACKEND_STATUS.md](status/PRODUCTION_BACKEND_STATUS.md)**
 - Service-specific troubleshooting
 - Common error solutions
 - Configuration verification
@@ -90,42 +90,42 @@
 ### I want to...
 
 #### Start the application
-→ [QUICK_START.md](./QUICK_START.md) (5 min)
+→ [QUICK_START.md](guides/QUICK_START.md) (5 min)
 1. Terminal 1: `python -m voice_narration.simple_voices`
 2. Terminal 2: `python -m voice_narration.inference`
 3. Terminal 3: `npm run dev`
 4. Open: http://localhost:5173
 
 #### Understand the architecture
-→ [PLUGIN_REVIEW.md](./PLUGIN_REVIEW.md) (15 min)
+→ [PLUGIN_REVIEW.md](plugin-review/PLUGIN_REVIEW.md) (15 min)
 - Factory pattern for dependency injection
 - Provider pattern for pluggable services
 - Bootstrap pattern for service startup
 - Port convention (8002 voices, 8003 TTS, 5173 frontend)
 
 #### Verify everything is working
-→ [INTEGRATION_VERIFICATION.md](./INTEGRATION_VERIFICATION.md) (10 min)
+→ [INTEGRATION_VERIFICATION.md](testing/INTEGRATION_VERIFICATION.md) (10 min)
 - Service status check (all 3 running)
 - Configuration verification
 - Endpoint testing
 - Integration flow validation
 
 #### Debug a problem
-→ [PRODUCTION_BACKEND_STATUS.md](./PRODUCTION_BACKEND_STATUS.md) (varies)
+→ [PRODUCTION_BACKEND_STATUS.md](status/PRODUCTION_BACKEND_STATUS.md) (varies)
 - Service-specific troubleshooting
 - Port conflict resolution
 - Database connection issues
 - API response errors
 
 #### Test voice upload flow
-→ [VOICE_SERVICE_READY.md](./VOICE_SERVICE_READY.md) (10 min)
+→ [VOICE_SERVICE_READY.md](status/VOICE_SERVICE_READY.md) (10 min)
 1. Go to Voice Management tab
 2. Upload voice sample
 3. Verify voice appears in list
 4. Check browser console for errors
 
 #### Test TTS generation flow
-→ [VOICE_SERVICE_READY.md](./VOICE_SERVICE_READY.md) (10 min)
+→ [VOICE_SERVICE_READY.md](status/VOICE_SERVICE_READY.md) (10 min)
 1. Go to Generation tab
 2. Enter text "welcome to India"
 3. Select provider "google"
@@ -133,7 +133,7 @@
 5. Listen to audio output
 
 #### Scale to production
-→ [VOICE_SERVICE_READY.md](./VOICE_SERVICE_READY.md) Phases 2-5
+→ [VOICE_SERVICE_READY.md](status/VOICE_SERVICE_READY.md) Phases 2-5
 - Add database persistence
 - Deploy authentication service
 - Configure cloud storage
@@ -189,7 +189,7 @@
 5. ✅ Verified all services running
 
 ### Previous Sessions
-See [VOICE_SERVICE_READY.md](./VOICE_SERVICE_READY.md) for complete history
+See [VOICE_SERVICE_READY.md](status/VOICE_SERVICE_READY.md) for complete history
 
 ---
 
@@ -278,16 +278,16 @@ See: `voice_narration/*/__main__.py`
 ## 📞 Support
 
 ### For Setup Issues
-→ [QUICK_START.md](./QUICK_START.md) Troubleshooting section
+→ [QUICK_START.md](guides/QUICK_START.md) Troubleshooting section
 
 ### For Architecture Questions
-→ [PLUGIN_REVIEW.md](./PLUGIN_REVIEW.md)
+→ [PLUGIN_REVIEW.md](plugin-review/PLUGIN_REVIEW.md)
 
 ### For Verification
-→ [INTEGRATION_VERIFICATION.md](./INTEGRATION_VERIFICATION.md)
+→ [INTEGRATION_VERIFICATION.md](testing/INTEGRATION_VERIFICATION.md)
 
 ### For Operations
-→ [PRODUCTION_BACKEND_STATUS.md](./PRODUCTION_BACKEND_STATUS.md)
+→ [PRODUCTION_BACKEND_STATUS.md](status/PRODUCTION_BACKEND_STATUS.md)
 
 ---
 

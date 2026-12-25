@@ -9,16 +9,20 @@ running locally.
 Following these steps is a manual task for an operator. Nothing in this
 repository performs the deployment.
 
+The original deployment and its Google Cloud project have been deleted. In the
+values and commands below, replace `PROJECT_ID` with your own project ID and
+`SERVICE_ACCOUNT` with the name of your own service account.
+
 ## Fixed values
 
 | Item | Value |
 | --- | --- |
-| Project | `project-84eb579f-1f7b-4f87-838` |
+| Project | `PROJECT_ID` |
 | Region | `asia-southeast1` |
 | Cloud Run service | `chatterbox-model-api` |
 | Artifact Registry repository | `chatterbox` (Docker format, in `asia-southeast1`) |
-| Image | `asia-southeast1-docker.pkg.dev/project-84eb579f-1f7b-4f87-838/chatterbox/chatterbox-model-api`, tagged with the short commit hash (step 1) |
-| Only allowed caller | `test-850@project-84eb579f-1f7b-4f87-838.iam.gserviceaccount.com` |
+| Image | `asia-southeast1-docker.pkg.dev/PROJECT_ID/chatterbox/chatterbox-model-api`, tagged with the short commit hash (step 1) |
+| Only allowed caller | `SERVICE_ACCOUNT@PROJECT_ID.iam.gserviceaccount.com` |
 
 ## Prerequisites
 
@@ -29,7 +33,7 @@ repository performs the deployment.
 - The repository's Python virtual environment, set up as described in
   `docs/developer-setup.md`, for the local inference service (step 5).
 - The service-account key file of
-  `test-850@project-84eb579f-1f7b-4f87-838.iam.gserviceaccount.com` on the
+  `SERVICE_ACCOUNT@PROJECT_ID.iam.gserviceaccount.com` on the
   local machine. It is the same key the local Google TTS narration uses. It is
   never copied into the image and never uploaded.
 
@@ -43,7 +47,7 @@ to 5 in the same PowerShell session: later steps use the `$TAG`, `$IMAGE` and
 Set the project and enable the services once:
 
 ```powershell
-gcloud config set project project-84eb579f-1f7b-4f87-838
+gcloud config set project PROJECT_ID
 gcloud services enable run.googleapis.com artifactregistry.googleapis.com cloudbuild.googleapis.com
 ```
 
@@ -72,7 +76,7 @@ $TAG = git rev-parse --short HEAD
 gcloud builds submit . `
   --config cloudrun/chatterbox-service/cloudbuild.json `
   --substitutions "_TAG=$TAG"
-$IMAGE = "asia-southeast1-docker.pkg.dev/project-84eb579f-1f7b-4f87-838/chatterbox/chatterbox-model-api:$TAG"
+$IMAGE = "asia-southeast1-docker.pkg.dev/PROJECT_ID/chatterbox/chatterbox-model-api:$TAG"
 ```
 
 Build from a working tree with no uncommitted changes, so that the tag names
@@ -144,7 +148,7 @@ Grant the Cloud Run Invoker role on this service to the service account:
 ```powershell
 gcloud run services add-iam-policy-binding chatterbox-model-api `
   --region asia-southeast1 `
-  --member "serviceAccount:test-850@project-84eb579f-1f7b-4f87-838.iam.gserviceaccount.com" `
+  --member "serviceAccount:SERVICE_ACCOUNT@PROJECT_ID.iam.gserviceaccount.com" `
   --role roles/run.invoker
 ```
 
@@ -155,7 +159,7 @@ gcloud run services get-iam-policy chatterbox-model-api --region asia-southeast1
 ```
 
 The `roles/run.invoker` binding must list only
-`serviceAccount:test-850@project-84eb579f-1f7b-4f87-838.iam.gserviceaccount.com`.
+`serviceAccount:SERVICE_ACCOUNT@PROJECT_ID.iam.gserviceaccount.com`.
 If it also lists `allUsers` or `allAuthenticatedUsers` (for example from an
 earlier public deployment), remove that member:
 
@@ -197,7 +201,7 @@ inference service.
 | --- | --- |
 | `VOICE_CLONING_API_BASE_URL` | The service URL from step 4. When it is not set, `CHATTERBOX_API_BASE_URL` is used. |
 | `VOICE_CLONING_TIMEOUT_SECONDS` | Optional. The time limit for one voice cloning request, a positive whole number of seconds. Default `600` (10 minutes). |
-| `GOOGLE_APPLICATION_CREDENTIALS` | Optional. The path to the key file of `test-850@project-84eb579f-1f7b-4f87-838.iam.gserviceaccount.com`. When it is not set in the process environment, the inference service takes it from the repository-root `.env` file, and otherwise uses `service-account-key.json` at the repository root. |
+| `GOOGLE_APPLICATION_CREDENTIALS` | Optional. The path to the key file of `SERVICE_ACCOUNT@PROJECT_ID.iam.gserviceaccount.com`. When it is not set in the process environment, the inference service takes it from the repository-root `.env` file, and otherwise uses `service-account-key.json` at the repository root. |
 
 ```powershell
 $env:VOICE_CLONING_API_BASE_URL = $CHATTERBOX_URL

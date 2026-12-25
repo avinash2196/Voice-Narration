@@ -24,6 +24,9 @@ Contains everything needed to start and run the Voice-Narration platform.
 | `SERVICES_QUICK_REFERENCE.md` | Quick start (2 min) |
 | `HOW_TO_RUN_ALL_SERVICES.md` | Complete setup guide |
 | `M024_DEPLOYMENT_TESTING_GUIDE.md` | Google TTS setup & testing |
+| `DEPLOYMENT.md` | Deployment and setup guide |
+| `GCP-DEPLOYMENT.md` | Google Cloud deployment guide |
+| `REAL_TTS_SETUP.md` | Real Google TTS setup |
 
 **What's inside:**
 - Docker Compose commands
@@ -58,6 +61,13 @@ Tracks progress across all 24 completed milestones.
 | `MILESTONE_019_EXECUTION_EVIDENCE.md` | M019 | ✅ |
 | `MILESTONE_021_PLANNING.md` | M021: Calibration Plan | 🔴 |
 
+#### M3-GREEN (TTS Generation)
+| File | Purpose |
+|------|---------|
+| `M3-GREEN-CHECKPOINT.md` | Checkpoint |
+| `M3-GREEN-COMPLETE.md` | Completion report |
+| `M3-GREEN-STATUS.txt` | Status report |
+
 #### M021 Calibration (Data Collection Phase)
 | File | Purpose |
 |------|---------|
@@ -79,12 +89,38 @@ High-level planning, requirements, and project status.
 
 ---
 
+### **`/status`** - Status Reports
+Status, checkpoint and session reports. Each describes the project when it was written, not necessarily today.
+
+| File | Purpose |
+|------|---------|
+| `CHECKPOINT_REAL_TTS.md` | Real Google TTS checkpoint |
+| `CURRENT_STATUS.md` | Production backend status |
+| `DEPLOYMENT_COMPLETE.md` | Voice service deployment report |
+| `DEPLOYMENT_SUMMARY.md` | Deployment summary |
+| `GOOGLE_TTS_INTEGRATION.md` | Google TTS changes |
+| `IMPLEMENTATION_COMPLETE.md` | Implementation checklist |
+| `IMPLEMENTATION_STATUS.md` | Implementation status (M3-GREEN) |
+| `INTEGRATION_COMPLETE.md` | TTS integration report |
+| `PRODUCTION_BACKEND_STATUS.md` | Inference service status |
+| `PRODUCTION_STATUS.md` | Platform status |
+| `SESSION_CHECKPOINT_DEPLOYMENT.md` | Deployment session checkpoint |
+| `SESSION_CHECKPOINT_M2GREEN.md` | M2-GREEN session checkpoint |
+| `SESSION_SUMMARY.md` | TTS integration session summary |
+| `SYSTEM_CHECKLIST.md` | System checklist |
+| `VOICE_SERVICE_READY.md` | Voice service report |
+
+---
+
 ### **`/testing`** - Test Results & Quality Assurance
 Test execution logs, results, and quality assurance documentation.
 
 | File | Purpose |
 |------|---------|
 | `REVIEW_SUMMARY.md` | Code review summary |
+| `INTEGRATION_TEST.md` | Frontend-backend integration test guide |
+| `INTEGRATION_VERIFICATION.md` | Integration verification report |
+| `M2-RED-TEST-SUMMARY.md` | M2-RED voice management test summary |
 | `SESSION_SUMMARY_M023.txt` | M023 test session summary |
 | `step1_before.txt` | Step 1: Initial state |
 | `step1_red_baseline.txt` | Step 1: RED baseline tests |
@@ -103,6 +139,18 @@ User-facing documentation and quick reference guides.
 | File | Purpose |
 |------|---------|
 | `README.md` | Project overview (copy from root) |
+| `QUICK_START.md` | Quick start guide |
+| `APPLICATION_WORKFLOW.md` | Application workflow |
+
+---
+
+### **`/frontend-authentication`** - Frontend Authentication
+Findings, phase plans and summaries. Start with its `README.md`; `FRONTEND_ARCHITECTURE_REVIEW.md` is the architecture review.
+
+---
+
+### **`/plugin-review`** - Plugin and Agent Reviews
+Start with its `README.md`; `PLUGIN_REVIEW.md` is the earlier review.
 
 ---
 

@@ -78,7 +78,7 @@ Inspected at HEAD `664cee4`, the same commit as `feature/audio-download-persiste
 - **CON-2** No local Docker build or container, and no `gcloud` command, during planning or execution. The user deploys manually on Cloud Run and tests there. [User: brief]
 - **CON-3** The deployed Chatterbox service is used unchanged. [User: Q8]
 - **CON-4** Chatterbox stays a separate service. [User: Q9, Q34]
-- **CON-5** The deployed service is at `https://chatterbox-model-api-177206684903.asia-southeast1.run.app` (project `project-84eb579f-1f7b-4f87-838`, region `asia-southeast1`, NVIDIA L4). Only `test-850@project-84eb579f-1f7b-4f87-838.iam.gserviceaccount.com` may call it, with a Google identity token whose audience is exactly that URL. `POST /v1/synthesize` takes `multipart/form-data` with `text`, `language` and the file part `sample_audio`, and returns WAV (24 kHz float). Cold starts take about 80–100 s. [User: brief]
+- **CON-5** The deployed service is at `https://chatterbox-model-api-PROJECT_NUMBER.asia-southeast1.run.app` (project `PROJECT_ID`, region `asia-southeast1`, NVIDIA L4). Only `SERVICE_ACCOUNT@PROJECT_ID.iam.gserviceaccount.com` may call it, with a Google identity token whose audience is exactly that URL. `POST /v1/synthesize` takes `multipart/form-data` with `text`, `language` and the file part `sample_audio`, and returns WAV (24 kHz float). Cold starts take about 80–100 s. [User: brief]
 - **CON-6** Voice samples and key files are private. `service-account-key.json` and `.env` must never be committed. [User: brief]
 
 ## Scenarios
