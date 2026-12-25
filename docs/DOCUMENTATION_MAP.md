@@ -4,11 +4,11 @@ All documentation has been organized into the `docs/` folder for a cleaner repos
 
 ## 🚀 Quick Access
 
-**First time here?** Start with: [`docs/deployment/SERVICES_QUICK_REFERENCE.md`](docs/deployment/SERVICES_QUICK_REFERENCE.md)
+**First time here?** Start with: [`docs/deployment/SERVICES_QUICK_REFERENCE.md`](deployment/SERVICES_QUICK_REFERENCE.md)
 
-**Want full setup guide?** Read: [`docs/deployment/HOW_TO_RUN_ALL_SERVICES.md`](docs/deployment/HOW_TO_RUN_ALL_SERVICES.md)
+**Want full setup guide?** Read: [`docs/deployment/HOW_TO_RUN_ALL_SERVICES.md`](deployment/HOW_TO_RUN_ALL_SERVICES.md)
 
-**Need Google TTS setup?** Follow: [`docs/deployment/M024_DEPLOYMENT_TESTING_GUIDE.md`](docs/deployment/M024_DEPLOYMENT_TESTING_GUIDE.md)
+**Need Google TTS setup?** Follow: [`docs/deployment/M024_DEPLOYMENT_TESTING_GUIDE.md`](deployment/M024_DEPLOYMENT_TESTING_GUIDE.md)
 
 ---
 
@@ -30,6 +30,9 @@ All documentation has been organized into the `docs/` folder for a cleaner repos
 - Requirements documentation
 - Project status dashboard
 - Implementation plans
+
+### **`docs/status/`** - Status Reports
+- Dated status, checkpoint and session reports
 
 ### **`docs/testing/`** - Quality Assurance
 - Test execution logs
@@ -82,7 +85,6 @@ Only essential files remain in the root:
 - `README.md` - Project overview
 - `requirements-dev.txt` - Python dependencies
 - `requirements-evaluator.txt` - Evaluator dependencies
-- `DOCUMENTATION_MAP.md` - This file
 - `compose.harness.yaml` - Docker Compose config
 - `.env` - Environment variables
 - Python source code (`voice_narration/`, `tests/`)
@@ -92,7 +94,7 @@ Only essential files remain in the root:
 
 ## 🗂️ Complete Index
 
-See: [`docs/INDEX.md`](docs/INDEX.md) for complete folder structure and file listing.
+See: [`docs/INDEX.md`](INDEX.md) for complete folder structure and file listing.
 
 ---
 

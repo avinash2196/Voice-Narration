@@ -149,20 +149,20 @@ You do every step by hand on this machine, in Windows PowerShell, from this work
 
 | ID | Input | Where it goes |
 | --- | --- | --- |
-| M8I-1 | Service-account key of `test-850@project-84eb579f-1f7b-4f87-838.iam.gserviceaccount.com` | `$HOME\oam8-private\test-850-key.json` |
+| M8I-1 | Service-account key of `SERVICE_ACCOUNT@PROJECT_ID.iam.gserviceaccount.com` | `$HOME\oam8-private\SERVICE_ACCOUNT-key.json` |
 | M8I-2 | A WAV recording of a voice, 5–20 s | `$HOME\oam8-private\sample.wav` |
 | M8I-3 | A voice recorded in Chrome on `/voices` | Recorded in M8P-8; stored by the voice service in the gitignored `voice_storage/` |
 | M8I-4 | `DATABASE_URL` for an account that can write `generations` (M8Q-1 (a)) | Typed at the `Read-Host` prompts in M8P-4 and M8P-6; held only in those terminals |
-| M8I-5 | Optional: a service-account key of any account other than test-850 | `$HOME\oam8-private\other-account-key.json`; without it M8-10 is not verified |
+| M8I-5 | Optional: a service-account key of any account other than SERVICE_ACCOUNT | `$HOME\oam8-private\other-account-key.json`; without it M8-10 is not verified |
 
 **M8P-1 Private folder (once).** Any PowerShell window:
 
 ```powershell
 New-Item -ItemType Directory -Force "$HOME\oam8-private" | Out-Null
-(Get-Content "$HOME\oam8-private\test-850-key.json" -Raw | ConvertFrom-Json).client_email
+(Get-Content "$HOME\oam8-private\SERVICE_ACCOUNT-key.json" -Raw | ConvertFrom-Json).client_email
 ```
 
-Put M8I-1 and M8I-2 in that folder first. Expected: `test-850@project-84eb579f-1f7b-4f87-838.iam.gserviceaccount.com`.
+Put M8I-1 and M8I-2 in that folder first. Expected: `SERVICE_ACCOUNT@PROJECT_ID.iam.gserviceaccount.com`.
 
 **M8P-2 Pre-checks. Terminal D** (this terminal stays open for checks):
 
@@ -189,8 +189,8 @@ Expected: `Uvicorn running on http://0.0.0.0:8002`.
 
 ```powershell
 Set-Location "C:\Users\avina\Downloads\avinash-repo\v11\Voice-Narration\.claude\worktrees\chatterbox-original-app-client-a3ef0e"
-$env:CHATTERBOX_URL = "https://chatterbox-model-api-177206684903.asia-southeast1.run.app"
-$env:GOOGLE_APPLICATION_CREDENTIALS = "$HOME\oam8-private\test-850-key.json"
+$env:CHATTERBOX_URL = "https://chatterbox-model-api-PROJECT_NUMBER.asia-southeast1.run.app"
+$env:GOOGLE_APPLICATION_CREDENTIALS = "$HOME\oam8-private\SERVICE_ACCOUNT-key.json"
 $env:CHATTERBOX_TIMEOUT_SECONDS = "1200"
 $env:VOICE_SERVICE_URL = "http://localhost:8002"
 $env:INFERENCE_PROVIDER = "mock"
@@ -307,7 +307,7 @@ Before the delete, M8-7c prints `200`.
 | M8-8 OAF-5 | `$env:CHATTERBOX_TIMEOUT_SECONDS = "3"` | `Chatterbox did not respond within 3 seconds. Please retry, or choose another provider.` |
 | M8-9 OAF-6 | `$env:CHATTERBOX_URL = "https://127.0.0.1:1"` | `Could not connect to Chatterbox. Please retry, or choose another provider.` |
 | M8-10 OAF-7 | `$env:GOOGLE_APPLICATION_CREDENTIALS = "$HOME\oam8-private\other-account-key.json"` | `Access to Chatterbox was denied (HTTP 403). Please retry, or choose another provider.` or the same with `HTTP 401` |
-| M8-11 OAF-8 | `$env:CHATTERBOX_URL = "https://chatterbox-model-api-177206684903.asia-southeast1.run.app/oam8-no-such-path"` | `Chatterbox returned an error (HTTP <status>). Please retry, or choose another provider.`, with any status other than 200, 401 or 403 (404 expected, a hypothesis). If the OAF-7 message appears instead, M8-11 is not verified |
+| M8-11 OAF-8 | `$env:CHATTERBOX_URL = "https://chatterbox-model-api-PROJECT_NUMBER.asia-southeast1.run.app/oam8-no-such-path"` | `Chatterbox returned an error (HTTP <status>). Please retry, or choose another provider.`, with any status other than 200, 401 or 403 (404 expected, a hypothesis). If the OAF-7 message appears instead, M8-11 is not verified |
 | M8-12 OAF-9 | none: no setting change produces it without changing the deployed service, or without sending the token and sample somewhere other than Chatterbox (M8D-6) | `Chatterbox returned a response that is not audio. Please retry, or choose another provider.`. Not verified, unless this message appeared in any case; then write down where |
 
 **M8P-11 Record.** Fill in the table in `Plan.md`, section "OAM-8 manual validation evidence". Use the last three columns, plus the voice column for M8-4 and M8-5 if you used a different voice. Write no key, password, token, database URL or sample there.
@@ -417,7 +417,7 @@ Added because a validation protocol needs these choices reviewed (`implementatio
 
 - **M8D-1 Browser session from `localStorage`.** Reason: no repository service answers `/auth/login` on `:9000`, and the app restores a session from any stored tokens (Current Repository State). The voice and inference services check no token. Alternative: log in through an auth service you run on `:9000`, if you have one; then skip M8P-7.
 - **M8D-2 Start the services with direct commands, not the `.bat` launchers.** Reason: the inference launcher sets `INFERENCE_PROVIDER=google` and a different key path (`start-inference-service.bat:11-12`), and both launchers `cd voice_narration` first. Alternative: edit the launchers, which is a file change outside this scope.
-- **M8D-3 `INFERENCE_PROVIDER=mock`.** Reason: Chatterbox generations do not use the startup provider (`API-Contract.md:278-281`), and this keeps the test-850 key out of Google Text-to-Speech. The no-fallback check is the unchanged history total and the absence of audio. Alternative: `google`, which is not needed by any case.
+- **M8D-3 `INFERENCE_PROVIDER=mock`.** Reason: Chatterbox generations do not use the startup provider (`API-Contract.md:278-281`), and this keeps the SERVICE_ACCOUNT key out of Google Text-to-Speech. The no-fallback check is the unchanged history total and the absence of audio. Alternative: `google`, which is not needed by any case.
 - **M8D-4 `AUDIO_STORAGE_PATH=$HOME\oam8-private\audio_storage`.** Reason: it keeps tracked `audio_storage/` unchanged (OAS-1) and clips of your voice out of a tracked folder, and history starts at `0`. Alternative: the default folder, then restored with OAV-3.
 - **M8D-5 One private folder outside the repository** for the key, the WAV, the download and the audio storage. Alternative: the repository root, where only `service-account-key.json` is ignored (`.gitignore:8`).
 - **M8D-6 How each call-time cause is reproduced, using local settings only:**

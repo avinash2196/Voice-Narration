@@ -4,7 +4,7 @@ REM frontend, each in its own window. Close a window to stop that service.
 REM
 REM Settings you can set before running this script to override the defaults:
 REM   GOOGLE_APPLICATION_CREDENTIALS  service-account key (default: service-account-key.json here)
-REM   CHATTERBOX_URL                  deployed Chatterbox service
+REM   CHATTERBOX_URL                  deployed Chatterbox service (no default; Chatterbox is off without it)
 REM   CHATTERBOX_TIMEOUT_SECONDS      time limit for one Chatterbox call (default 1200)
 REM   INFERENCE_PROVIDER              provider used when a request names none (default google)
 REM   DATABASE_URL                    database for generation records (default: local PostgreSQL)
@@ -14,7 +14,6 @@ setlocal
 cd /d "%~dp0"
 
 if not defined GOOGLE_APPLICATION_CREDENTIALS set "GOOGLE_APPLICATION_CREDENTIALS=%~dp0service-account-key.json"
-if not defined CHATTERBOX_URL set "CHATTERBOX_URL=https://chatterbox-model-api-177206684903.asia-southeast1.run.app"
 if not defined CHATTERBOX_TIMEOUT_SECONDS set "CHATTERBOX_TIMEOUT_SECONDS=1200"
 if not defined INFERENCE_PROVIDER set "INFERENCE_PROVIDER=google"
 set "VOICE_SERVICE_URL=http://localhost:8002"
@@ -33,6 +32,12 @@ echo.
 if not exist "%GOOGLE_APPLICATION_CREDENTIALS%" (
   echo WARNING: key file not found. Google narration and Chatterbox cloning
   echo          will fail until GOOGLE_APPLICATION_CREDENTIALS points at it.
+  echo.
+)
+
+if not defined CHATTERBOX_URL (
+  echo WARNING: CHATTERBOX_URL is not set. Chatterbox cloning will not work.
+  echo          Google narration is not affected.
   echo.
 )
 

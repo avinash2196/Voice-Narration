@@ -225,7 +225,7 @@ from voice_narration.inference.models import Base, Generation
 from voice_narration.inference.providers.mock import MockInferenceProvider
 from voice_narration.simple_voices.application import create_app as create_voice_app
 
-SERVICE_ACCOUNT = "test-850@project-84eb579f-1f7b-4f87-838.iam.gserviceaccount.com"
+SERVICE_ACCOUNT = "SERVICE_ACCOUNT@PROJECT_ID.iam.gserviceaccount.com"
 CLOSING = "Please retry, or choose another provider."
 NOT_CONFIGURED = f"Chatterbox voice cloning is not configured. {CLOSING}"
 INVALID_TIME_LIMIT = (
@@ -458,7 +458,7 @@ def closed_port_url() -> str:
 def service_account_key(private_key, token_uri: str) -> dict:
     pem = private_key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
                                     serialization.NoEncryption()).decode()
-    return {"type": "service_account", "project_id": "project-84eb579f-1f7b-4f87-838",
+    return {"type": "service_account", "project_id": "PROJECT_ID",
             "private_key_id": "test-key", "private_key": pem, "client_email": SERVICE_ACCOUNT,
             "client_id": "1", "token_uri": token_uri}
 

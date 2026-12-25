@@ -588,7 +588,7 @@ Protocol: `008_Implementation_Plan_OAM-8.md`, Validation Protocol. The user runs
 
 #### Run of 2026-11-14/15 (deviations from the protocol)
 
-- The executor (Claude) started the three services in the background at the user's request, instead of the user's four terminals: voice service, inference service with `CHATTERBOX_URL` = the CON-5 URL, `GOOGLE_APPLICATION_CREDENTIALS` = the `test-850` key file in the main checkout (outside this worktree, not read beyond its `client_email`), `CHATTERBOX_TIMEOUT_SECONDS=1200`, `VOICE_SERVICE_URL=http://localhost:8002`, `INFERENCE_PROVIDER=mock`, `AUDIO_STORAGE_PATH` under `$HOME\oam8-private`, and the frontend.
+- The executor (Claude) started the three services in the background at the user's request, instead of the user's four terminals: voice service, inference service with `CHATTERBOX_URL` = the CON-5 URL, `GOOGLE_APPLICATION_CREDENTIALS` = the `SERVICE_ACCOUNT` key file in the main checkout (outside this worktree, not read beyond its `client_email`), `CHATTERBOX_TIMEOUT_SECONDS=1200`, `VOICE_SERVICE_URL=http://localhost:8002`, `INFERENCE_PROVIDER=mock`, `AUDIO_STORAGE_PATH` under `$HOME\oam8-private`, and the frontend.
 - `DATABASE_URL` was a local SQLite file under `$HOME\oam8-private` instead of a PostgreSQL account typed at a prompt (M8Q-1 (a)), so no password was needed. It records the expiry the same way.
 - The user ran the browser steps and reported "everything worked". The table records only what the user reported and the service logs show. Two clones were made (one English, one Hindi). The WAV-upload cases, the long text, the delete and the five failure causes were not run.
 
