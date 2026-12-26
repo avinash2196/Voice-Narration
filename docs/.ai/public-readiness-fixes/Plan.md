@@ -332,7 +332,7 @@ Not proven, with the gap accepted in the requirements (Q8, Q10): a live PostgreS
 
 | Milestone | Status | Evidence / Notes |
 | --- | --- | --- |
-| PM-1 Python packages and test repair | Completed on 2026-12-25 | See [PM-1 evidence](#pm-1-evidence). The GitHub check is added once the pull request exists. |
+| PM-1 Python packages and test repair | Completed on 2026-12-25 | See [PM-1 evidence](#pm-1-evidence). The GitHub check is added once the pull request exists. Committed as 5600794. |
 | PM-2 Startup RED | Pending | |
 | PM-3 Startup GREEN | Pending | |
 | PM-4 Page content RED | Pending | |
