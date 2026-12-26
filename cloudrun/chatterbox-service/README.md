@@ -118,7 +118,7 @@ gcloud run deploy chatterbox-model-api `
   --min-instances 0 `
   --max-instances 1 `
   --concurrency 80 `
-  --timeout 600 `
+  --timeout 1200 `
   --port 8080 `
   --set-env-vars CHATTERBOX_DEVICE=cuda,CHATTERBOX_MODEL_VARIANT=v3
 ```
@@ -136,7 +136,7 @@ What each setting does:
 | `--min-instances 0` | Scales to zero when idle. |
 | `--max-instances 1` | At most one instance runs. |
 | `--concurrency 80` | Lets up to 80 requests reach the one instance at once. Chatterbox itself generates one clip at a time; the other requests wait inside Chatterbox for their turn (see "One request at a time"). |
-| `--timeout 600` | Cloud Run allows each request up to 600 seconds (10 minutes), the same as the local inference service's default time limit. |
+| `--timeout 1200` | Cloud Run allows each request up to 1,200 seconds (20 minutes), the same as the local inference service's default time limit. |
 | `--port 8080` | The port the image serves on. |
 | `CHATTERBOX_DEVICE=cuda` | Chatterbox runs the model on the GPU. The image's own default is `cpu`. |
 | `CHATTERBOX_MODEL_VARIANT=v3` | The model variant that `GET /health` and `GET /v1/metadata` report, as before. It does not select the model weights. |
@@ -193,48 +193,55 @@ token whose audience differs from its URL, for example by a trailing `/`.
 
 ## 5. Configure and start the local inference service
 
-The inference service reads these settings from its process environment once,
-when it starts. A `.env` file does not set them. After a change, restart the
-inference service.
+The inference service reads these settings once, when it starts. Set them in the
+`.env` file in the repository root, or as environment variables. An environment
+variable wins over `.env`. After a change, restart the inference service.
 
 | Setting | Value |
 | --- | --- |
-| `VOICE_CLONING_API_BASE_URL` | The service URL from step 4. When it is not set, `CHATTERBOX_API_BASE_URL` is used. |
-| `VOICE_CLONING_TIMEOUT_SECONDS` | Optional. The time limit for one voice cloning request, a positive whole number of seconds. Default `600` (10 minutes). |
-| `GOOGLE_APPLICATION_CREDENTIALS` | Optional. The path to the key file of `SERVICE_ACCOUNT@PROJECT_ID.iam.gserviceaccount.com`. When it is not set in the process environment, the inference service takes it from the repository-root `.env` file, and otherwise uses `service-account-key.json` at the repository root. |
+| `CHATTERBOX_URL` | The service URL from step 4. Voice cloning is off without it. |
+| `CHATTERBOX_TIMEOUT_SECONDS` | Optional. The time limit for one voice cloning request, a positive whole number of seconds. Default `1200` (20 minutes). |
+| `GOOGLE_APPLICATION_CREDENTIALS` | The path to the key file of `SERVICE_ACCOUNT@PROJECT_ID.iam.gserviceaccount.com`. It has no default. A relative path starts from the folder where you start the service. |
+| `VOICE_SERVICE_URL` | Optional. Where the inference service fetches the voice sample. Default `http://localhost:8002`. |
 
 ```powershell
-$env:VOICE_CLONING_API_BASE_URL = $CHATTERBOX_URL
-$env:VOICE_CLONING_TIMEOUT_SECONDS = "600"
+$env:CHATTERBOX_URL = $CHATTERBOX_URL
+$env:CHATTERBOX_TIMEOUT_SECONDS = "1200"
+$env:GOOGLE_APPLICATION_CREDENTIALS = ".\service-account-key.json"
 .\.venv\Scripts\python.exe -m voice_narration.inference
 ```
 
-For every voice cloning request, the inference service sends the voice
-sample audio with the request and attaches a Google identity token for the
-service account, with the service URL as its audience. The generated audio is
-saved by the local inference service; Chatterbox keeps neither the voice
-sample nor the generated audio after it answers.
+For every voice cloning request, the inference service fetches the voice sample
+from the voice service, which must be running. It sends the sample with the
+request and attaches a Google identity token for the service account, with the
+service URL as its audience. The generated audio is saved by the local inference
+service; Chatterbox keeps neither the voice sample nor the generated audio after
+it answers.
 
-Voice cloning is used for a job created through `POST /inference/jobs` with
-`"mode": "voice_cloning"` in its JSON body. The frontend sends no mode, so it
-always uses Google TTS narration.
+Voice cloning is used when `POST /inference/jobs/{job_id}/infer` has
+`"provider": "chatterbox"` in its JSON body, together with `script`, `voice_id`
+and a `language` of `"en"` or `"hi"`. The frontend sends this when you choose
+**Chatterbox voice cloning** as the provider.
 
-When cloning fails, the inference service answers `503` with a message that
-starts with `Voice cloning failed:` and says why, for example that access was
-denied (HTTP 401 or 403) or that the service did not respond within the time
-limit.
+When cloning fails, the inference service answers `503` with a message that says
+why, for example `Access to Chatterbox was denied (HTTP 403).` or
+`Chatterbox did not respond within 1200 seconds.`
 
 ## One request at a time
+
+The local inference service generates one clip at a time, for every provider. A
+request that arrives during another one waits there before it is sent.
 
 With `--max-instances 1` there is at most one Chatterbox instance. Chatterbox
 generates one clip at a time; a request that arrives while another is being
 generated waits inside Chatterbox and is then served. With `--concurrency 80`,
 Cloud Run passes up to 80 requests to the instance at once. If more requests
 are open at the same time, Cloud Run holds the extra ones briefly and then
-answers `429`, which the inference service reports as an error of the voice
-cloning service (HTTP 429). Waiting time counts toward the local inference
-service's time limit. A retried request produces a new clip; there is no
-duplicate detection.
+answers `429`, which the inference service reports as
+`Chatterbox returned an error (HTTP 429).` Waiting in Cloud Run or Chatterbox
+counts toward the local time limit. Waiting in the inference service does not,
+because the limit starts when the request is sent. A retried request produces a
+new clip; there is no duplicate detection.
 
 ## Cold start and the time limit
 
@@ -245,14 +252,14 @@ the request's time limit. The weights are written to the instance's in-memory
 file system and use part of its 16 GiB memory.
 
 If that first request does not finish within the time limit, the inference
-service answers that the voice cloning service did not respond in time. The
+service answers that Chatterbox did not respond within the time limit. The
 instance keeps loading the model, so a retry a little later is served by the
 loaded model while the instance is still running. Cloud Run may shut down an
 idle instance at any time and keeps it idle for at most 15 minutes; the next
 request after that starts cold again.
 
 The Cloud Run request timeout (`--timeout`, at most 3600 seconds) must be at
-least `VOICE_CLONING_TIMEOUT_SECONDS`. If you raise the local time limit, run
+least `CHATTERBOX_TIMEOUT_SECONDS`. If you raise the local time limit, run
 step 2 again with `--timeout` set to the same value.
 
 ## Runtime endpoints

@@ -162,9 +162,9 @@ function HomePageContent({ onLogout }: { onLogout: () => void }) {
                 Convert text to speech:
               </p>
               <ol style={{ listStyle: 'decimal', paddingLeft: '20px', marginBottom: '24px', color: '#6b7280' }}>
-                <li><strong>Enter text</strong> - Up to 5,000 characters</li>
-                <li><strong>Select a voice</strong> - Choose from approved voices</li>
-                <li><strong>Pick a provider</strong> - Google, ElevenLabs, or Azure</li>
+                <li><strong>Enter text</strong> - Type or paste your text</li>
+                <li><strong>Select a voice</strong> - Choose from your voice list</li>
+                <li><strong>Pick a provider</strong> - Google or Chatterbox</li>
                 <li><strong>Generate</strong> - Watch progress and play audio</li>
               </ol>
               <button
@@ -194,7 +194,7 @@ function HomePageContent({ onLogout }: { onLogout: () => void }) {
           <h2 style={{ fontSize: '32px', fontWeight: 'bold', color: '#1f2937', marginBottom: '32px', textAlign: 'center' }}>
             ✨ Features
           </h2>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '24px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '24px' }}>
             <div style={{ textAlign: 'center' }}>
               <div style={{ fontSize: '36px', marginBottom: '12px' }}>🎤</div>
               <h3 style={{ fontWeight: 'bold', color: '#1f2937', marginBottom: '8px' }}>Voice Recording</h3>
@@ -210,11 +210,6 @@ function HomePageContent({ onLogout }: { onLogout: () => void }) {
               <h3 style={{ fontWeight: 'bold', color: '#1f2937', marginBottom: '8px' }}>TTS Generation</h3>
               <p style={{ fontSize: '14px', color: '#6b7280' }}>Convert text to speech</p>
             </div>
-            <div style={{ textAlign: 'center' }}>
-              <div style={{ fontSize: '36px', marginBottom: '12px' }}>📊</div>
-              <h3 style={{ fontWeight: 'bold', color: '#1f2937', marginBottom: '8px' }}>Quality Metrics</h3>
-              <p style={{ fontSize: '14px', color: '#6b7280' }}>Monitor audio quality</p>
-            </div>
           </div>
         </div>
 
@@ -224,27 +219,27 @@ function HomePageContent({ onLogout }: { onLogout: () => void }) {
           </h2>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
             <div>
-              <h3 style={{ fontWeight: 'bold', color: '#1f2937', marginBottom: '8px' }}>What's the workflow?</h3>
+              <h3 style={{ fontWeight: 'bold', color: '#1f2937', marginBottom: '8px' }}>What&apos;s the workflow?</h3>
               <p style={{ fontSize: '14px', color: '#6b7280' }}>
-                1️⃣ Record or upload voice → 2️⃣ Wait for approval → 3️⃣ Use to generate speech
+                1️⃣ Record or upload voice → 2️⃣ Choose Chatterbox and your voice → 3️⃣ Generate speech
               </p>
             </div>
             <div>
-              <h3 style={{ fontWeight: 'bold', color: '#1f2937', marginBottom: '8px' }}>How long is approval?</h3>
+              <h3 style={{ fontWeight: 'bold', color: '#1f2937', marginBottom: '8px' }}>When can I use my voice?</h3>
               <p style={{ fontSize: '14px', color: '#6b7280' }}>
-                Typically within minutes. Check your library for updates.
+                As soon as it is in your library.
               </p>
             </div>
             <div>
               <h3 style={{ fontWeight: 'bold', color: '#1f2937', marginBottom: '8px' }}>Which providers?</h3>
               <p style={{ fontSize: '14px', color: '#6b7280' }}>
-                Google TTS, ElevenLabs, and Azure Text-to-Speech
+                Google for its built-in voices, and Chatterbox for your own voices
               </p>
             </div>
             <div>
               <h3 style={{ fontWeight: 'bold', color: '#1f2937', marginBottom: '8px' }}>Delete voice?</h3>
               <p style={{ fontSize: '14px', color: '#6b7280' }}>
-                Yes! Go to Voice Management → Click delete on any voice
+                You can delete voices you recorded or uploaded: Voice Management → Voice Library → Delete. Google voices cannot be deleted.
               </p>
             </div>
           </div>

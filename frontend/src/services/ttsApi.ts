@@ -1,5 +1,5 @@
 import { API_CONFIG } from '@/utils/api-config';
-import { TTSGeneration, TTSProvider, RateLimit, ChatterboxLanguage } from '@/types/tts';
+import { TTSGeneration, TTSProvider, ChatterboxLanguage } from '@/types/tts';
 import { Voice } from '@/types/voice';
 
 const VALID_GOOGLE_VOICE_PATTERN = /^[a-z]{2,3}-[A-Z]{2,}[-A-Za-z0-9]+$/;
@@ -171,17 +171,6 @@ export class TTSApiClient {
         duration: entry.duration_seconds || 0,
       })),
       total: data.total || 0,
-    };
-  }
-
-  static async getRateLimit(provider: string, token: string): Promise<RateLimit> {
-    return {
-      provider,
-      totalLimit: 10000,
-      used: 0,
-      remaining: 10000,
-      resetAt: new Date(Date.now() + 86400000).toISOString(),
-      percentageUsed: 0,
     };
   }
 

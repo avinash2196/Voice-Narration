@@ -1,4 +1,4 @@
-import type { ApiResponse, ApiError } from '../../types/api';
+import type { ApiError } from '../../types/api';
 import type { RequestOptions } from '../../types/common';
 import { ApiErrorHandler } from './errorHandler';
 

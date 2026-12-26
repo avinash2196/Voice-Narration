@@ -25,7 +25,7 @@ def get_database_url() -> str:
         return normalized
 
     # Default local development value for the local PostgreSQL instance.
-    return "postgresql://voice_narration:voice123@localhost:5432/voice_narration"
+    return "postgresql+psycopg://voice_narration:voice123@localhost:5432/voice_narration"
 
 
 engine = create_engine(get_database_url(), pool_pre_ping=True, future=True)

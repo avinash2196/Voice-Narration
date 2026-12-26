@@ -1,5 +1,5 @@
 import { API_CONFIG } from '@/utils/api-config';
-import type { Voice, UploadProgress, EvaluationResult } from '@/types/voice';
+import type { Voice } from '@/types/voice';
 import type { ApiError } from '@/types/api';
 
 export class VoiceAPI {
@@ -49,6 +49,10 @@ export class VoiceAPI {
     return response.json();
   }
 
+  static getSampleUrl(id: string): string {
+    return `${API_CONFIG.VOICE_SERVICE}/voices/${id}/sample`;
+  }
+
   static async deleteVoice(id: string, authToken: string): Promise<void> {
     const response = await fetch(`${API_CONFIG.VOICE_SERVICE}/voices/${id}`, {
       method: 'DELETE',
@@ -74,34 +78,6 @@ export class VoiceAPI {
 
     if (!response.ok) {
       throw new Error('Failed to rename voice');
-    }
-
-    return response.json();
-  }
-
-  static async pollEvaluation(id: string, authToken: string): Promise<EvaluationResult> {
-    const response = await fetch(`${API_CONFIG.EVALUATION_SERVICE}/evaluate/voice/${id}/poll`, {
-      headers: {
-        'Authorization': `Bearer ${authToken}`,
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error('Failed to poll evaluation');
-    }
-
-    return response.json();
-  }
-
-  static async getEvaluationScore(id: string, authToken: string): Promise<EvaluationResult> {
-    const response = await fetch(`${API_CONFIG.EVALUATION_SERVICE}/evaluate/voice/${id}/score`, {
-      headers: {
-        'Authorization': `Bearer ${authToken}`,
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error('Failed to get evaluation score');
     }
 
     return response.json();

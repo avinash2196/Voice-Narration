@@ -1,6 +1,5 @@
 import React, { createContext, useReducer, ReactNode } from 'react';
 import { TTSState, TTSAction } from '@/types/tts';
-import { Voice } from '@/types/voice';
 
 export const TTSContext = createContext<{
   state: TTSState;
@@ -16,7 +15,6 @@ const initialState: TTSState = {
   currentGeneration: null,
   generationHistory: [],
   error: null,
-  rateLimit: null,
   isLoadingHistory: false,
 };
 
@@ -49,7 +47,6 @@ function ttsReducer(state: TTSState, action: TTSAction): TTSState {
         ...state,
         isGenerating: false,
         currentGeneration: action.payload,
-        generationHistory: [action.payload, ...state.generationHistory],
       };
 
     case 'GENERATION_FAILED':
@@ -82,12 +79,6 @@ function ttsReducer(state: TTSState, action: TTSAction): TTSState {
 
     case 'CLEAR_ERROR':
       return { ...state, error: null };
-
-    case 'SET_RATE_LIMIT':
-      return { ...state, rateLimit: action.payload };
-
-    case 'UPDATE_RATE_LIMIT':
-      return { ...state, rateLimit: action.payload };
 
     default:
       return state;

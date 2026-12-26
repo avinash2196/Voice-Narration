@@ -6,10 +6,7 @@ export interface TTSGeneration {
   voiceId: string;
   provider: 'google' | 'elevenlabs' | 'azure' | 'chatterbox';
   status: 'processing' | 'ready' | 'failed';
-  audioFormat?: string;
   audioSize?: number;
-  audioDuration?: number;
-  quality?: number;
   createdAt: string;
   completedAt?: string | null;
   duration?: number;
@@ -26,15 +23,6 @@ export interface TTSProvider {
 // The languages a Chatterbox generation accepts (API-Contract.md, Inference Generation, `language`).
 export type ChatterboxLanguage = 'en' | 'hi';
 
-export interface RateLimit {
-  provider: string;
-  totalLimit: number;
-  used: number;
-  remaining: number;
-  resetAt: string;
-  percentageUsed: number;
-}
-
 export interface TTSState {
   selectedVoice: Voice | null;
   selectedProvider: string;
@@ -44,7 +32,6 @@ export interface TTSState {
   currentGeneration: TTSGeneration | null;
   generationHistory: TTSGeneration[];
   error: string | null;
-  rateLimit: RateLimit | null;
   isLoadingHistory?: boolean;
 }
 
@@ -61,6 +48,4 @@ export type TTSAction =
   | { type: 'DELETE_FROM_HISTORY'; payload: string }
   | { type: 'SET_HISTORY'; payload: TTSGeneration[] }
   | { type: 'SET_LOADING_HISTORY'; payload: boolean }
-  | { type: 'CLEAR_ERROR' }
-  | { type: 'SET_RATE_LIMIT'; payload: RateLimit }
-  | { type: 'UPDATE_RATE_LIMIT'; payload: RateLimit };
+  | { type: 'CLEAR_ERROR' };

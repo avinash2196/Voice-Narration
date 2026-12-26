@@ -7,8 +7,6 @@ import { GenerationProgress } from '@/components/GenerationProgress';
 import { GenerationErrorDisplay } from '@/components/GenerationErrorDisplay';
 import { AudioPlayer } from '@/components/AudioPlayer';
 import { GenerationHistory } from '@/components/GenerationHistory';
-import { RateLimitDisplay } from '@/components/RateLimitDisplay';
-import { QualityMetrics } from '@/components/QualityMetrics';
 import { useAuth } from '@/hooks/useAuth';
 import { useTTS } from '@/hooks/useTTS';
 import { ttsApi } from '@/services/ttsApi';
@@ -19,29 +17,13 @@ export function VoiceManagement() {
   const [activeTab, setActiveTab] = useState<TabType>('library');
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const auth = useAuth();
-  const { selectedProvider, currentGeneration, dispatch } = useTTS();
+  const { currentGeneration } = useTTS();
   const [audioUrl, setAudioUrl] = React.useState<string>();
 
   const handleVoiceCreated = () => {
     setRefreshTrigger(prev => prev + 1);
     setActiveTab('library');
   };
-
-  // Fetch rate limit on mount and when provider changes
-  React.useEffect(() => {
-    const fetchRateLimit = async () => {
-      if (!auth.token || !selectedProvider) return;
-
-      try {
-        const limit = await ttsApi.getRateLimit(selectedProvider, auth.token);
-        dispatch({ type: 'SET_RATE_LIMIT', payload: limit });
-      } catch (error) {
-        console.error('Failed to fetch rate limit:', error);
-      }
-    };
-
-    fetchRateLimit();
-  }, [auth.token, selectedProvider, dispatch]);
 
   // Load audio when generation is ready
   React.useEffect(() => {
@@ -146,7 +128,7 @@ export function VoiceManagement() {
             <div className="bg-white rounded-lg shadow p-8">
               <h2 className="text-2xl font-bold text-gray-900 mb-6">Your Voice Library</h2>
               <p className="text-gray-600 mb-6">
-                Browse all your recorded and uploaded voices. Approved voices can be used for TTS generation.
+                Browse all your recorded and uploaded voices. You can use them as soon as they are listed here.
               </p>
               <VoiceLibrary key={refreshTrigger} />
             </div>
@@ -162,20 +144,12 @@ export function VoiceManagement() {
                 <GenerationSubmitForm />
               </div>
 
-              {selectedProvider && (
-                <RateLimitDisplay provider={selectedProvider} />
-              )}
-
               {currentGeneration && (
                 <GenerationProgress />
               )}
 
               {currentGeneration && audioUrl && (
                 <AudioPlayer generation={currentGeneration} audioUrl={audioUrl} />
-              )}
-
-              {currentGeneration && (
-                <QualityMetrics generation={currentGeneration} />
               )}
 
               <div className="bg-white rounded-lg shadow p-8">
@@ -190,9 +164,8 @@ export function VoiceManagement() {
           <h3 className="font-bold text-blue-900 mb-2">💡 Quick Tips</h3>
           <ul className="text-blue-800 space-y-1 text-sm">
             <li>• Record or upload voices to create your personal voice library</li>
-            <li>• Wait for admin approval before using voices for TTS generation</li>
             <li>• Each voice file can be up to 100 MB</li>
-            <li>• Use approved voices in the TTS generation page to create audio</li>
+            <li>• Choose Chatterbox as the provider to generate speech with your own voices</li>
             <li>• You can have multiple voices for different use cases</li>
           </ul>
         </div>

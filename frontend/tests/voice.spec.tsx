@@ -3,13 +3,13 @@
 // ============================================================================
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { rest } from 'msw';
 
 // Import handlers
 import { voicesHandlers } from './mocks/voices-handlers';
-import { aiEvaluationHandlers } from './mocks/ai-evaluation-handlers';
 import { server } from './mocks/setup';
 import * as fixtures from './fixtures/voices';
 
@@ -19,12 +19,12 @@ import { VoiceUpload } from '@/components/VoiceUpload';
 import { VoiceLibrary } from '@/components/VoiceLibrary';
 
 // Import providers and context
-import { AuthProvider, AuthContext } from '@/context/AuthContext';
+import { AuthContext } from '@/context/AuthContext';
 import { VoiceProvider } from '@/context/VoiceContext';
 
 // Add voice handlers to server for these tests
 beforeEach(() => {
-  server.use(...voicesHandlers, ...aiEvaluationHandlers);
+  server.use(...voicesHandlers);
   // Mock localStorage for tests
   Object.defineProperty(window, 'localStorage', {
     value: {
@@ -37,9 +37,14 @@ beforeEach(() => {
   });
 });
 
+// Restore spies here, so that a failing test cannot leave one on for the tests after it
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 // Helper function to render components with required providers
 function renderWithProviders(component: React.ReactElement, { initialAuthState = null } = {}) {
-  let authContextValue = {
+  const authContextValue = {
     user: null,
     token: 'mock-jwt-token',
     refreshToken: 'mock-refresh-token',
@@ -216,8 +221,12 @@ describe('M2.2: Recording Controls', () => {
   it('M2.2.4: should stop recording and save blob on Stop button click', async () => {
     const user = userEvent.setup();
     const onComplete = vi.fn();
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
     const mockGetUserMedia = vi.spyOn(navigator.mediaDevices, 'getUserMedia');
     mockGetUserMedia.mockResolvedValueOnce(fixtures.mockMediaStream);
+    server.use(
+      rest.post('*/voice/upload', (_req, res, ctx) => res(ctx.status(201), ctx.json({ id: 'voice-recorded' })))
+    );
     
     renderWithProviders(<VoiceRecorder onRecordingComplete={onComplete} />);
     
@@ -227,11 +236,22 @@ describe('M2.2: Recording Controls', () => {
     const stopButton = await screen.findByRole('button', { name: /stop/i });
     await user.click(stopButton);
     
+    // Stop keeps the recording; the callback waits for its upload
+    expect(await screen.findByRole('heading', { name: /recording ready/i })).toBeInTheDocument();
+    expect(onComplete).not.toHaveBeenCalled();
+    
+    await user.type(screen.getByPlaceholderText(/enter voice name/i), 'My recording');
+    await user.click(screen.getByRole('button', { name: /upload recording/i }));
+    
     await waitFor(() => {
-      expect(onComplete).toHaveBeenCalledWith(expect.any(Blob));
+      expect(onComplete).toHaveBeenCalledWith('voice-recorded');
     });
     
-    mockGetUserMedia.mockRestore();
+    const uploadedForm = fetchSpy.mock.calls[0][1]?.body as FormData;
+    const savedBlob = uploadedForm.get('file');
+    expect(savedBlob).toBeInstanceOf(Blob);
+    expect((savedBlob as Blob).size).toBeGreaterThan(0);
+    expect(uploadedForm.get('name')).toBe('My recording');
   });
 
   it('M2.2.5: should disable controls during permission request', async () => {
@@ -286,27 +306,6 @@ describe('M2.3: Waveform Visualization', () => {
     mockGetUserMedia.mockRestore();
   });
 
-  it('M2.3.2: should animate waveform during recording', async () => {
-    const user = userEvent.setup();
-    const mockGetUserMedia = vi.spyOn(navigator.mediaDevices, 'getUserMedia');
-    mockGetUserMedia.mockResolvedValueOnce(fixtures.mockMediaStream);
-    
-    const { rerender } = renderWithProviders(<VoiceRecorder onRecordingComplete={vi.fn()} />);
-    
-    const startButton = screen.getByRole('button', { name: /start|record/i });
-    await user.click(startButton);
-    
-    const canvas = await screen.findByTestId('waveform-canvas');
-    const ctx = canvas.getContext('2d');
-    const drawSpy = vi.spyOn(ctx!, 'fillRect');
-    
-    // Canvas should be actively drawing
-    expect(canvas.width).toBeGreaterThan(0);
-    expect(canvas.height).toBeGreaterThan(0);
-    
-    mockGetUserMedia.mockRestore();
-  });
-
   it('M2.3.3: should show frequency data accurately', async () => {
     const user = userEvent.setup();
     const mockGetUserMedia = vi.spyOn(navigator.mediaDevices, 'getUserMedia');
@@ -337,25 +336,6 @@ describe('M2.3: Waveform Visualization', () => {
     
     const canvas = await screen.findByTestId('waveform-canvas');
     expect(canvas).toHaveStyle({ opacity: expect.any(String) });
-    
-    mockGetUserMedia.mockRestore();
-  });
-
-  it('M2.3.5: should freeze waveform after stop', async () => {
-    const user = userEvent.setup();
-    const mockGetUserMedia = vi.spyOn(navigator.mediaDevices, 'getUserMedia');
-    mockGetUserMedia.mockResolvedValueOnce(fixtures.mockMediaStream);
-    
-    renderWithProviders(<VoiceRecorder onRecordingComplete={vi.fn()} />);
-    
-    const startButton = screen.getByRole('button', { name: /start|record/i });
-    await user.click(startButton);
-    
-    const stopButton = await screen.findByRole('button', { name: /stop/i });
-    await user.click(stopButton);
-    
-    const canvas = screen.getByTestId('waveform-canvas');
-    expect(canvas).toHaveClass('frozen');
     
     mockGetUserMedia.mockRestore();
   });
@@ -423,20 +403,6 @@ describe('M2.4: File Selection & Preview', () => {
     
     await waitFor(() => {
       expect(screen.getByText(/5 KB|5KB/i)).toBeInTheDocument();
-    });
-  });
-
-  it('M2.4.6: should display audio duration estimate', async () => {
-    const user = userEvent.setup();
-    renderWithProviders(<VoiceUpload />);
-    
-    const fileInput = screen.getByLabelText(/upload|select file/i) as HTMLInputElement;
-    const file = new File(['audio'], 'test.mp3', { type: 'audio/mpeg' });
-    
-    await user.upload(fileInput, file);
-    
-    await waitFor(() => {
-      expect(screen.queryByText(/\d+:\d{2}|duration/i)).toBeInTheDocument();
     });
   });
 
@@ -695,9 +661,11 @@ describe('M2.6: Upload Progress Tracking', () => {
     const uploadButton = screen.getByRole('button', { name: /upload|save/i });
     await user.click(uploadButton);
     
+    expect(await screen.findByRole('progressbar')).toBeInTheDocument();
+    
     await waitFor(() => {
-      expect(screen.getByRole('progressbar')).not.toBeInTheDocument();
-    }, { timeout: 5000 });
+      expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    }, { timeout: 3000 });
   });
 });
 
@@ -805,7 +773,7 @@ describe('M2.7: Upload Errors', () => {
   it('M2.7.6: should show error when network unavailable', async () => {
     const user = userEvent.setup();
     server.use(
-      rest.post('*/voice/upload', (_req, res, ctx) => res.networkError('Failed to connect'))
+      rest.post('*/voice/upload', (_req, res) => res.networkError('Failed to connect'))
     );
     
     renderWithProviders(<VoiceUpload />);
@@ -883,373 +851,6 @@ describe('M2.7: Upload Errors', () => {
   });
 });
 
-describe('M2.8: Quality Evaluation Polling', () => {
-  it('M2.8.1: should poll /evaluate/voice/:id/poll immediately after upload', async () => {
-    const user = userEvent.setup();
-    const pollSpy = vi.fn();
-    
-    server.use(
-      rest.get('*/evaluate/voice/:id/poll', (req, res, ctx) => {
-        pollSpy();
-        return res(ctx.json({ status: 'ready', score: 85 }));
-      })
-    );
-    
-    renderWithProviders(<VoiceUpload />);
-    
-    const fileInput = screen.getByLabelText(/upload|select file/i) as HTMLInputElement;
-    const file = new File(['audio'], 'test.mp3', { type: 'audio/mpeg' });
-    
-    await user.upload(fileInput, file);
-    const uploadButton = screen.getByRole('button', { name: /upload|save/i });
-    await user.click(uploadButton);
-    
-    await waitFor(() => {
-      expect(pollSpy).toHaveBeenCalled();
-    });
-  });
-
-  it('M2.8.2: should poll every 2 seconds during evaluation', async () => {
-    vi.useFakeTimers();
-    const user = userEvent.setup();
-    const pollSpy = vi.fn();
-    
-    server.use(
-      rest.get('*/evaluate/voice/:id/poll', (req, res, ctx) => {
-        pollSpy();
-        return res(ctx.json({ status: 'evaluating', progress: 50 }));
-      })
-    );
-    
-    renderWithProviders(<VoiceUpload />);
-    
-    const fileInput = screen.getByLabelText(/upload|select file/i) as HTMLInputElement;
-    const file = new File(['audio'], 'test.mp3', { type: 'audio/mpeg' });
-    
-    await user.upload(fileInput, file);
-    const uploadButton = screen.getByRole('button', { name: /upload|save/i });
-    await user.click(uploadButton);
-    
-    vi.advanceTimersByTime(2000);
-    expect(pollSpy).toHaveBeenCalledTimes(2);
-    
-    vi.advanceTimersByTime(2000);
-    expect(pollSpy).toHaveBeenCalledTimes(3);
-    
-    vi.useRealTimers();
-  });
-
-  it('M2.8.3: should stop polling when status is ready', async () => {
-    const user = userEvent.setup();
-    const pollSpy = vi.fn();
-    
-    server.use(
-      rest.get('*/evaluate/voice/:id/poll', (req, res, ctx) => {
-        pollSpy();
-        return res(ctx.json({ status: 'ready', score: 85 }));
-      })
-    );
-    
-    renderWithProviders(<VoiceUpload />);
-    
-    const fileInput = screen.getByLabelText(/upload|select file/i) as HTMLInputElement;
-    const file = new File(['audio'], 'test.mp3', { type: 'audio/mpeg' });
-    
-    await user.upload(fileInput, file);
-    const uploadButton = screen.getByRole('button', { name: /upload|save/i });
-    await user.click(uploadButton);
-    
-    await waitFor(() => {
-      expect(pollSpy).toHaveBeenCalled();
-    });
-    
-    const initialCallCount = pollSpy.mock.calls.length;
-    
-    await new Promise(r => setTimeout(r, 100));
-    
-    expect(pollSpy.mock.calls.length).toBe(initialCallCount);
-  });
-
-  it('M2.8.4: should timeout after 300 poll attempts', async () => {
-    const user = userEvent.setup();
-    const pollSpy = vi.fn();
-    
-    server.use(
-      rest.get('*/evaluate/voice/:id/poll', (req, res, ctx) => {
-        pollSpy();
-        return res(ctx.json({ status: 'evaluating', progress: 50 }));
-      })
-    );
-    
-    renderWithProviders(<VoiceUpload />);
-    
-    const fileInput = screen.getByLabelText(/upload|select file/i) as HTMLInputElement;
-    const file = new File(['audio'], 'test.mp3', { type: 'audio/mpeg' });
-    
-    await user.upload(fileInput, file);
-    const uploadButton = screen.getByRole('button', { name: /upload|save/i });
-    await user.click(uploadButton);
-    
-    await waitFor(() => {
-      expect(screen.getByText(/timeout|took too long|evaluation timeout/i)).toBeInTheDocument();
-    }, { timeout: 3000 });
-  });
-
-  it('M2.8.5: should show "Evaluating..." status during polling', async () => {
-    const user = userEvent.setup();
-    server.use(
-      rest.get('*/evaluate/voice/:id/poll', (_req, res, ctx) => res(ctx.json({ status: 'evaluating' })))
-    );
-    
-    renderWithProviders(<VoiceUpload />);
-    
-    const fileInput = screen.getByLabelText(/upload|select file/i) as HTMLInputElement;
-    const file = new File(['audio'], 'test.mp3', { type: 'audio/mpeg' });
-    
-    await user.upload(fileInput, file);
-    const uploadButton = screen.getByRole('button', { name: /upload|save/i });
-    await user.click(uploadButton);
-    
-    await waitFor(() => {
-      expect(screen.getByText(/evaluating|checking quality/i)).toBeInTheDocument();
-    });
-  });
-
-  it('M2.8.6: should show progress indicator during polling', async () => {
-    const user = userEvent.setup();
-    server.use(
-      rest.get('*/evaluate/voice/:id/poll', (_req, res, ctx) => res(ctx.json({ status: 'evaluating', progress: 65 })))
-    );
-    
-    renderWithProviders(<VoiceUpload />);
-    
-    const fileInput = screen.getByLabelText(/upload|select file/i) as HTMLInputElement;
-    const file = new File(['audio'], 'test.mp3', { type: 'audio/mpeg' });
-    
-    await user.upload(fileInput, file);
-    const uploadButton = screen.getByRole('button', { name: /upload|save/i });
-    await user.click(uploadButton);
-    
-    await waitFor(() => {
-      expect(screen.getByRole('progressbar')).toBeInTheDocument();
-    });
-  });
-
-  it('M2.8.7: should handle polling error gracefully', async () => {
-    const user = userEvent.setup();
-    server.use(
-      rest.get('*/evaluate/voice/:id/poll', (_req, res, ctx) => res(ctx.status(500), ctx.json({ error: 'Evaluation failed' })))
-    );
-    
-    renderWithProviders(<VoiceUpload />);
-    
-    const fileInput = screen.getByLabelText(/upload|select file/i) as HTMLInputElement;
-    const file = new File(['audio'], 'test.mp3', { type: 'audio/mpeg' });
-    
-    await user.upload(fileInput, file);
-    const uploadButton = screen.getByRole('button', { name: /upload|save/i });
-    await user.click(uploadButton);
-    
-    await waitFor(() => {
-      expect(screen.getByText(/evaluation failed|error|500/i)).toBeInTheDocument();
-    });
-  });
-
-  it('M2.8.8: should allow user to cancel polling', async () => {
-    const user = userEvent.setup();
-    server.use(
-      rest.get('*/evaluate/voice/:id/poll', (_req, res, ctx) => res(ctx.json({ status: 'evaluating' })))
-    );
-    
-    renderWithProviders(<VoiceUpload />);
-    
-    const fileInput = screen.getByLabelText(/upload|select file/i) as HTMLInputElement;
-    const file = new File(['audio'], 'test.mp3', { type: 'audio/mpeg' });
-    
-    await user.upload(fileInput, file);
-    const uploadButton = screen.getByRole('button', { name: /upload|save/i });
-    await user.click(uploadButton);
-    
-    const cancelButton = await screen.findByRole('button', { name: /cancel/i });
-    await user.click(cancelButton);
-    
-    await waitFor(() => {
-      expect(screen.queryByText(/evaluating/i)).not.toBeInTheDocument();
-    });
-  });
-});
-
-describe('M2.9: Voice Approval Workflow', () => {
-  it('M2.9.1: should show score after evaluation complete', async () => {
-    const user = userEvent.setup();
-    server.use(
-      rest.get('*/evaluate/voice/:id/poll', (_req, res, ctx) => res(ctx.json({ status: 'ready', score: 85 })))
-    );
-    
-    renderWithProviders(<VoiceUpload />);
-    
-    const fileInput = screen.getByLabelText(/upload|select file/i) as HTMLInputElement;
-    const file = new File(['audio'], 'test.mp3', { type: 'audio/mpeg' });
-    
-    await user.upload(fileInput, file);
-    const uploadButton = screen.getByRole('button', { name: /upload|save/i });
-    await user.click(uploadButton);
-    
-    await waitFor(() => {
-      expect(screen.getByText(/85|score.*85/i)).toBeInTheDocument();
-    });
-  });
-
-  it('M2.9.2: should show feedback message with score', async () => {
-    const user = userEvent.setup();
-    server.use(
-      rest.get('*/evaluate/voice/:id/poll', (_req, res, ctx) => res(ctx.json({ status: 'ready', score: 75 })))
-    );
-    
-    renderWithProviders(<VoiceUpload />);
-    
-    const fileInput = screen.getByLabelText(/upload|select file/i) as HTMLInputElement;
-    const file = new File(['audio'], 'test.mp3', { type: 'audio/mpeg' });
-    
-    await user.upload(fileInput, file);
-    const uploadButton = screen.getByRole('button', { name: /upload|save/i });
-    await user.click(uploadButton);
-    
-    await waitFor(() => {
-      expect(screen.getByText(/good|excellent|feedback/i)).toBeInTheDocument();
-    });
-  });
-
-  it('M2.9.3: should auto-approve when score >= 60', async () => {
-    const user = userEvent.setup();
-    server.use(
-      rest.get('*/evaluate/voice/:id/poll', (_req, res, ctx) => res(ctx.json({ status: 'ready', score: 70 })))
-    );
-    
-    renderWithProviders(<VoiceUpload />);
-    
-    const fileInput = screen.getByLabelText(/upload|select file/i) as HTMLInputElement;
-    const file = new File(['audio'], 'test.mp3', { type: 'audio/mpeg' });
-    
-    await user.upload(fileInput, file);
-    const uploadButton = screen.getByRole('button', { name: /upload|save/i });
-    await user.click(uploadButton);
-    
-    await waitFor(() => {
-      expect(screen.getByText(/approved|accepted|added to library/i)).toBeInTheDocument();
-    });
-  });
-
-  it('M2.9.4: should auto-reject when score < 60', async () => {
-    const user = userEvent.setup();
-    server.use(
-      rest.get('*/evaluate/voice/:id/poll', (_req, res, ctx) => res(ctx.json({ status: 'ready', score: 45 })))
-    );
-    
-    renderWithProviders(<VoiceUpload />);
-    
-    const fileInput = screen.getByLabelText(/upload|select file/i) as HTMLInputElement;
-    const file = new File(['audio'], 'test.mp3', { type: 'audio/mpeg' });
-    
-    await user.upload(fileInput, file);
-    const uploadButton = screen.getByRole('button', { name: /upload|save/i });
-    await user.click(uploadButton);
-    
-    await waitFor(() => {
-      expect(screen.getByText(/rejected|not approved|quality too low/i)).toBeInTheDocument();
-    });
-  });
-
-  it('M2.9.5: should show approval status badge', async () => {
-    const user = userEvent.setup();
-    server.use(
-      rest.get('*/evaluate/voice/:id/poll', (_req, res, ctx) => res(ctx.json({ status: 'ready', score: 75 })))
-    );
-    
-    renderWithProviders(<VoiceUpload />);
-    
-    const fileInput = screen.getByLabelText(/upload|select file/i) as HTMLInputElement;
-    const file = new File(['audio'], 'test.mp3', { type: 'audio/mpeg' });
-    
-    await user.upload(fileInput, file);
-    const uploadButton = screen.getByRole('button', { name: /upload|save/i });
-    await user.click(uploadButton);
-    
-    await waitFor(() => {
-      expect(screen.getByTestId('approval-badge')).toBeInTheDocument();
-    });
-  });
-
-  it('M2.9.6: should allow user to manually approve voice', async () => {
-    const user = userEvent.setup();
-    server.use(
-      rest.get('*/evaluate/voice/:id/poll', (_req, res, ctx) => res(ctx.json({ status: 'ready', score: 50 })))
-    );
-    
-    renderWithProviders(<VoiceUpload />);
-    
-    const fileInput = screen.getByLabelText(/upload|select file/i) as HTMLInputElement;
-    const file = new File(['audio'], 'test.mp3', { type: 'audio/mpeg' });
-    
-    await user.upload(fileInput, file);
-    const uploadButton = screen.getByRole('button', { name: /upload|save/i });
-    await user.click(uploadButton);
-    
-    const approveButton = await screen.findByRole('button', { name: /approve|accept|confirm/i });
-    await user.click(approveButton);
-    
-    await waitFor(() => {
-      expect(screen.getByText(/approved|accepted/i)).toBeInTheDocument();
-    });
-  });
-
-  it('M2.9.7: should allow user to manually reject voice', async () => {
-    const user = userEvent.setup();
-    server.use(
-      rest.get('*/evaluate/voice/:id/poll', (_req, res, ctx) => res(ctx.json({ status: 'ready', score: 50 })))
-    );
-    
-    renderWithProviders(<VoiceUpload />);
-    
-    const fileInput = screen.getByLabelText(/upload|select file/i) as HTMLInputElement;
-    const file = new File(['audio'], 'test.mp3', { type: 'audio/mpeg' });
-    
-    await user.upload(fileInput, file);
-    const uploadButton = screen.getByRole('button', { name: /upload|save/i });
-    await user.click(uploadButton);
-    
-    const rejectButton = await screen.findByRole('button', { name: /reject|decline|discard/i });
-    await user.click(rejectButton);
-    
-    await waitFor(() => {
-      expect(screen.getByText(/rejected|discarded/i)).toBeInTheDocument();
-    });
-  });
-
-  it('M2.9.8: should show rejection reason field when rejecting', async () => {
-    const user = userEvent.setup();
-    server.use(
-      rest.get('*/evaluate/voice/:id/poll', (_req, res, ctx) => res(ctx.json({ status: 'ready', score: 50 })))
-    );
-    
-    renderWithProviders(<VoiceUpload />);
-    
-    const fileInput = screen.getByLabelText(/upload|select file/i) as HTMLInputElement;
-    const file = new File(['audio'], 'test.mp3', { type: 'audio/mpeg' });
-    
-    await user.upload(fileInput, file);
-    const uploadButton = screen.getByRole('button', { name: /upload|save/i });
-    await user.click(uploadButton);
-    
-    const rejectButton = await screen.findByRole('button', { name: /reject|decline|discard/i });
-    await user.click(rejectButton);
-    
-    await waitFor(() => {
-      expect(screen.getByText(/reason|feedback|notes/i)).toBeInTheDocument();
-    });
-  });
-});
-
 describe('M2.10: Voice Library Display', () => {
   it('M2.10.1: should fetch and display all user voices', async () => {
     server.use(
@@ -1277,257 +878,172 @@ describe('M2.10: Voice Library Display', () => {
     });
   });
 
-  it('M2.10.3: should display voice status (approved/pending/rejected)', async () => {
-    server.use(
-      rest.get('*/voice/list', (_req, res, ctx) => res(ctx.json({ voices: fixtures.mockVoices })))
-    );
-    
-    renderWithProviders(<VoiceLibrary />);
-    
-    await waitFor(() => {
-      expect(screen.getByText(/approved|pending|rejected/i)).toBeInTheDocument();
-    });
-  });
-
-  it('M2.10.4: should display approval score when available', async () => {
-    server.use(
-      rest.get('*/voice/list', (_req, res, ctx) => res(ctx.json({ voices: fixtures.mockVoices })))
-    );
-    
-    renderWithProviders(<VoiceLibrary />);
-    
-    await waitFor(() => {
-      expect(screen.queryByText(/\d{1,3}\/100|score/i)).toBeInTheDocument();
-    });
-  });
-
   it('M2.10.5: should display upload date for each voice', async () => {
-    server.use(
-      rest.get('*/voice/list', (_req, res, ctx) => res(ctx.json({ voices: fixtures.mockVoices })))
-    );
-    
     renderWithProviders(<VoiceLibrary />);
     
+    // One date per voice, in the order shown
+    const expectedDates = [fixtures.mockVoice3, fixtures.mockVoice1, fixtures.mockVoice2].map(
+      (voice) => `Uploaded: ${new Date(voice.uploadedAt).toLocaleDateString()}`
+    );
+    
     await waitFor(() => {
-      expect(screen.queryByText(/\d{1,2}\/\d{1,2}\/\d{4}|jan|feb|mar/i)).toBeInTheDocument();
+      const shownDates = screen.getAllByText(/^Uploaded: /).map((element) => element.textContent);
+      expect(shownDates).toEqual(expectedDates);
     });
   });
 
   it('M2.10.6: should display audio format (MP3/WAV/OGG)', async () => {
-    server.use(
-      rest.get('*/voice/list', (_req, res, ctx) => res(ctx.json({ voices: fixtures.mockVoices })))
-    );
-    
     renderWithProviders(<VoiceLibrary />);
     
     await waitFor(() => {
-      expect(screen.queryByText(/MP3|WAV|OGG/i)).toBeInTheDocument();
-    });
-  });
-
-  it('M2.10.7: should display audio duration', async () => {
-    server.use(
-      rest.get('*/voice/list', (_req, res, ctx) => res(ctx.json({ voices: fixtures.mockVoices })))
-    );
-    
-    renderWithProviders(<VoiceLibrary />);
-    
-    await waitFor(() => {
-      expect(screen.queryByText(/\d+:\d{2}/)).toBeInTheDocument();
+      expect(screen.getByText('Format: MP3')).toBeInTheDocument();
+      expect(screen.getByText('Format: WAV')).toBeInTheDocument();
+      expect(screen.getByText('Format: OGG')).toBeInTheDocument();
     });
   });
 
   it('M2.10.8: should display file size', async () => {
-    server.use(
-      rest.get('*/voice/list', (_req, res, ctx) => res(ctx.json({ voices: fixtures.mockVoices })))
-    );
-    
     renderWithProviders(<VoiceLibrary />);
     
+    // 7200000, 14400000 and 3600000 bytes
     await waitFor(() => {
-      expect(screen.queryByText(/MB|KB|bytes/i)).toBeInTheDocument();
+      expect(screen.getByText('Size: 6.9 MB')).toBeInTheDocument();
+      expect(screen.getByText('Size: 13.7 MB')).toBeInTheDocument();
+      expect(screen.getByText('Size: 3.4 MB')).toBeInTheDocument();
     });
   });
 
   it('M2.10.9: should show empty state when no voices exist', async () => {
     server.use(
-      rest.get('*/voice/list', (_req, res, ctx) => res(ctx.json({ voices: [] })))
+      rest.get('*/voices', (_req, res, ctx) => res(ctx.json({ data: [] })))
     );
     
     renderWithProviders(<VoiceLibrary />);
     
     await waitFor(() => {
-      expect(screen.getByText(/no voices|empty|get started/i)).toBeInTheDocument();
+      expect(screen.getByText(/no voices yet.*get started/i)).toBeInTheDocument();
     });
   });
 
   it('M2.10.10: should sort voices by upload date (newest first)', async () => {
-    server.use(
-      rest.get('*/voice/list', (_req, res, ctx) => res(ctx.json({ voices: fixtures.mockVoices })))
-    );
-    
     renderWithProviders(<VoiceLibrary />);
     
+    // Uploaded at 11:00, 10:00 and 09:00; the service lists them in another order
     await waitFor(() => {
-      const voiceElements = screen.getAllByTestId(/voice-item-/);
-      // Verify newest voice appears first
-      expect(voiceElements[0]).toHaveTextContent(fixtures.mockVoices[fixtures.mockVoices.length - 1].name);
+      const names = screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent);
+      expect(names).toEqual([
+        fixtures.mockVoice3.name,
+        fixtures.mockVoice1.name,
+        fixtures.mockVoice2.name,
+      ]);
     });
   });
 });
 
 describe('M2.11: Voice Playback', () => {
-  it('M2.11.1: should show play button for each voice', async () => {
+  // As the voice service lists its preloaded voices: no format, size or upload date
+  const googleVoice = {
+    id: 'en-US-Neural2-A',
+    name: 'Google Neural2-A (US English)',
+    provider: 'google',
+    language: 'en-US',
+    gender: 'Female',
+    approvalScore: 100,
+    status: 'approved',
+  };
+
+  beforeEach(() => {
     server.use(
-      rest.get('*/voice/list', (_req, res, ctx) => res(ctx.json({ voices: fixtures.mockVoices })))
+      rest.get('*/voices', (_req, res, ctx) => res(ctx.json({ data: [googleVoice, ...fixtures.mockVoices] })))
     );
-    
+  });
+
+  function voiceCard(name: string) {
+    const card = screen
+      .getAllByRole('button', { name: /edit/i })
+      .map((button) => button.parentElement!.parentElement!)
+      .find((element) => within(element).queryByRole('heading', { name }));
+    return within(card!);
+  }
+
+  it('M2.11.1: should show play button for each uploaded voice and none for Google voices', async () => {
     renderWithProviders(<VoiceLibrary />);
     
-    await waitFor(() => {
-      const playButtons = screen.getAllByRole('button', { name: /play/i });
-      expect(playButtons.length).toBeGreaterThan(0);
+    await screen.findByText(googleVoice.name);
+    for (const voice of fixtures.mockVoices) {
+      expect(voiceCard(voice.name).getByRole('button', { name: /play/i })).toBeInTheDocument();
+    }
+    expect(voiceCard(googleVoice.name).queryByRole('button', { name: /play/i })).not.toBeInTheDocument();
+  });
+
+  it("M2.11.2: should play the selected voice's stored sample when play button clicked", async () => {
+    const user = userEvent.setup();
+    const playedAddresses: string[] = [];
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockReturnValue(undefined);
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (this: HTMLMediaElement) {
+      playedAddresses.push(this.src);
+      return Promise.resolve();
     });
-  });
-
-  it('M2.11.2: should play audio when play button clicked', async () => {
-    const user = userEvent.setup();
-    server.use(
-      rest.get('*/voice/list', (_req, res, ctx) => res(ctx.json({ voices: fixtures.mockVoices })))
-    );
     
     renderWithProviders(<VoiceLibrary />);
     
-    const playButtons = await screen.findAllByRole('button', { name: /play/i });
-    await user.click(playButtons[0]);
+    await screen.findByText(fixtures.mockVoice1.name);
+    expect(playedAddresses).toEqual([]);
     
-    await waitFor(() => {
-      expect(screen.getByTestId('audio-player')).toHaveProperty('playing', true);
-    });
+    await user.click(voiceCard(fixtures.mockVoice1.name).getByRole('button', { name: /play/i }));
+    await user.click(voiceCard(fixtures.mockVoice2.name).getByRole('button', { name: /play/i }));
+    
+    expect(playedAddresses).toEqual([
+      'http://localhost:8002/voices/voice-1/sample',
+      'http://localhost:8002/voices/voice-2/sample',
+    ]);
   });
 
-  it('M2.11.3: should show pause button during playback', async () => {
+  it('PM-6.1: should say when a sample cannot be played, until play is pressed again', async () => {
     const user = userEvent.setup();
-    server.use(
-      rest.get('*/voice/list', (_req, res, ctx) => res(ctx.json({ voices: fixtures.mockVoices })))
-    );
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockReturnValue(undefined);
+    vi.spyOn(HTMLMediaElement.prototype, 'play')
+      .mockRejectedValueOnce(new DOMException('No supported source was found', 'NotSupportedError'))
+      .mockResolvedValue(undefined);
     
     renderWithProviders(<VoiceLibrary />);
     
-    const playButtons = await screen.findAllByRole('button', { name: /play/i });
-    await user.click(playButtons[0]);
+    await screen.findByText(fixtures.mockVoice1.name);
+    const card = voiceCard(fixtures.mockVoice1.name);
+    await user.click(card.getByRole('button', { name: /play/i }));
     
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: /pause/i })).toBeInTheDocument();
-    });
+    expect(await card.findByRole('alert')).toHaveTextContent('This sample could not be played.');
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    
+    await user.click(card.getByRole('button', { name: /play/i }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('M2.11.4: should pause audio when pause button clicked', async () => {
+  it('PM-6.2: should not report a sample that was interrupted by playing another voice', async () => {
     const user = userEvent.setup();
-    server.use(
-      rest.get('*/voice/list', (_req, res, ctx) => res(ctx.json({ voices: fixtures.mockVoices })))
-    );
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let interruptFirst = () => {};
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockReturnValue(undefined);
+    vi.spyOn(HTMLMediaElement.prototype, 'play')
+      .mockImplementationOnce(() => new Promise((_resolve, reject) => {
+        // A browser rejects play() this way when another sample replaces this one
+        interruptFirst = () => reject(new DOMException('Interrupted by pause()', 'AbortError'));
+      }))
+      .mockRejectedValueOnce(new DOMException('No supported source was found', 'NotSupportedError'));
     
     renderWithProviders(<VoiceLibrary />);
     
-    const playButtons = await screen.findAllByRole('button', { name: /play/i });
-    await user.click(playButtons[0]);
+    await screen.findByText(fixtures.mockVoice1.name);
+    await user.click(voiceCard(fixtures.mockVoice1.name).getByRole('button', { name: /play/i }));
+    await user.click(voiceCard(fixtures.mockVoice2.name).getByRole('button', { name: /play/i }));
     
-    const pauseButton = await screen.findByRole('button', { name: /pause/i });
-    await user.click(pauseButton);
+    expect(await voiceCard(fixtures.mockVoice2.name).findByRole('alert')).toBeInTheDocument();
     
-    expect(pauseButton).not.toBeInTheDocument();
-  });
-
-  it('M2.11.5: should resume audio when play clicked after pause', async () => {
-    const user = userEvent.setup();
-    server.use(
-      rest.get('*/voice/list', (_req, res, ctx) => res(ctx.json({ voices: fixtures.mockVoices })))
-    );
-    
-    renderWithProviders(<VoiceLibrary />);
-    
-    const playButtons = await screen.findAllByRole('button', { name: /play/i });
-    await user.click(playButtons[0]);
-    
-    const pauseButton = await screen.findByRole('button', { name: /pause/i });
-    await user.click(pauseButton);
-    
-    const resumeButton = screen.getByRole('button', { name: /play|resume/i });
-    await user.click(resumeButton);
-    
-    expect(screen.getByRole('button', { name: /pause/i })).toBeInTheDocument();
-  });
-
-  it('M2.11.6: should show playback progress bar', async () => {
-    const user = userEvent.setup();
-    server.use(
-      rest.get('*/voice/list', (_req, res, ctx) => res(ctx.json({ voices: fixtures.mockVoices })))
-    );
-    
-    renderWithProviders(<VoiceLibrary />);
-    
-    const playButtons = await screen.findAllByRole('button', { name: /play/i });
-    await user.click(playButtons[0]);
-    
-    await waitFor(() => {
-      expect(screen.getByTestId('playback-progress')).toBeInTheDocument();
-    });
-  });
-
-  it('M2.11.7: should show current time / total duration', async () => {
-    const user = userEvent.setup();
-    server.use(
-      rest.get('*/voice/list', (_req, res, ctx) => res(ctx.json({ voices: fixtures.mockVoices })))
-    );
-    
-    renderWithProviders(<VoiceLibrary />);
-    
-    const playButtons = await screen.findAllByRole('button', { name: /play/i });
-    await user.click(playButtons[0]);
-    
-    await waitFor(() => {
-      expect(screen.queryByText(/\d+:\d{2}\s*\/\s*\d+:\d{2}/)).toBeInTheDocument();
-    });
-  });
-
-  it('M2.11.8: should allow seeking via progress bar click', async () => {
-    const user = userEvent.setup();
-    server.use(
-      rest.get('*/voice/list', (_req, res, ctx) => res(ctx.json({ voices: fixtures.mockVoices })))
-    );
-    
-    renderWithProviders(<VoiceLibrary />);
-    
-    const playButtons = await screen.findAllByRole('button', { name: /play/i });
-    await user.click(playButtons[0]);
-    
-    const progressBar = await screen.findByTestId('playback-progress');
-    await user.click(progressBar, { x: 50, y: 10 });
-    
-    expect(progressBar).toBeInTheDocument();
-  });
-
-  it('M2.11.9: should stop playback when voice is deleted', async () => {
-    const user = userEvent.setup();
-    server.use(
-      rest.get('*/voice/list', (_req, res, ctx) => res(ctx.json({ voices: fixtures.mockVoices })))
-    );
-    
-    renderWithProviders(<VoiceLibrary />);
-    
-    const playButtons = await screen.findAllByRole('button', { name: /play/i });
-    await user.click(playButtons[0]);
-    
-    const deleteButton = screen.getByRole('button', { name: /delete|remove/i });
-    await user.click(deleteButton);
-    
-    const confirmButton = screen.getByRole('button', { name: /confirm|yes/i });
-    await user.click(confirmButton);
-    
-    await waitFor(() => {
-      expect(screen.queryByRole('button', { name: /pause/i })).not.toBeInTheDocument();
-    });
+    // The interruption arrives last, so reporting it would move the message to the first voice
+    await act(async () => interruptFirst());
+    expect(voiceCard(fixtures.mockVoice2.name).getByRole('alert')).toBeInTheDocument();
+    expect(voiceCard(fixtures.mockVoice1.name).queryByRole('alert')).not.toBeInTheDocument();
   });
 });
 
@@ -1547,56 +1063,42 @@ describe('M2.12: Voice Operations (Edit/Delete)', () => {
 
   it('M2.12.2: should show rename dialog when edit clicked', async () => {
     const user = userEvent.setup();
-    server.use(
-      rest.get('*/voice/list', (_req, res, ctx) => res(ctx.json({ voices: fixtures.mockVoices })))
-    );
+    const promptSpy = vi.spyOn(window, 'prompt').mockReturnValue(null);
     
     renderWithProviders(<VoiceLibrary />);
     
     const editButtons = await screen.findAllByRole('button', { name: /edit|rename/i });
     await user.click(editButtons[0]);
     
-    await waitFor(() => {
-      expect(screen.getByText(/rename|edit name|new name/i)).toBeInTheDocument();
-    });
+    expect(promptSpy).toHaveBeenCalledTimes(1);
+    expect(promptSpy.mock.calls[0][0]).toMatch(/new voice name/i);
   });
 
   it('M2.12.3: should prefill current name in rename dialog', async () => {
     const user = userEvent.setup();
-    server.use(
-      rest.get('*/voice/list', (_req, res, ctx) => res(ctx.json({ voices: fixtures.mockVoices })))
-    );
+    const promptSpy = vi.spyOn(window, 'prompt').mockReturnValue(null);
     
     renderWithProviders(<VoiceLibrary />);
     
+    // The newest voice is listed first
     const editButtons = await screen.findAllByRole('button', { name: /edit|rename/i });
     await user.click(editButtons[0]);
     
-    const nameInput = screen.getByDisplayValue(fixtures.mockVoices[0].name) as HTMLInputElement;
-    expect(nameInput.value).toBe(fixtures.mockVoices[0].name);
+    expect(promptSpy).toHaveBeenCalledWith(expect.any(String), fixtures.mockVoice3.name);
   });
 
   it('M2.12.4: should update voice name on rename confirm', async () => {
     const user = userEvent.setup();
-    server.use(
-      rest.get('*/voice/list', (_req, res, ctx) => res(ctx.json({ voices: fixtures.mockVoices }))),
-      rest.patch('*/voice/:id', (_req, res, ctx) => res(ctx.json({ success: true })))
-    );
+    vi.spyOn(window, 'prompt').mockReturnValue('New Voice Name');
     
     renderWithProviders(<VoiceLibrary />);
     
     const editButtons = await screen.findAllByRole('button', { name: /edit|rename/i });
     await user.click(editButtons[0]);
     
-    const nameInput = screen.getByDisplayValue(fixtures.mockVoices[0].name) as HTMLInputElement;
-    await user.clear(nameInput);
-    await user.type(nameInput, 'New Voice Name');
-    
-    const confirmButton = screen.getByRole('button', { name: /confirm|save|ok/i });
-    await user.click(confirmButton);
-    
+    // The stand-in service answers with the name it was sent
     await waitFor(() => {
-      expect(screen.getByText(/New Voice Name/)).toBeInTheDocument();
+      expect(screen.getByText('New Voice Name')).toBeInTheDocument();
     });
   });
 
@@ -1615,105 +1117,92 @@ describe('M2.12: Voice Operations (Edit/Delete)', () => {
 
   it('M2.12.6: should show confirmation dialog before delete', async () => {
     const user = userEvent.setup();
-    server.use(
-      rest.get('*/voice/list', (_req, res, ctx) => res(ctx.json({ voices: fixtures.mockVoices })))
-    );
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
     
     renderWithProviders(<VoiceLibrary />);
     
     const deleteButtons = await screen.findAllByRole('button', { name: /delete|remove/i });
     await user.click(deleteButtons[0]);
     
-    await waitFor(() => {
-      expect(screen.getByText(/are you sure|confirm delete|permanently/i)).toBeInTheDocument();
-    });
+    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    expect(confirmSpy.mock.calls[0][0]).toMatch(/are you sure.*delete/i);
   });
 
   it('M2.12.7: should delete voice when confirmed', async () => {
     const user = userEvent.setup();
+    const deletedIds: string[] = [];
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
     server.use(
-      rest.get('*/voice/list', (_req, res, ctx) => res(ctx.json({ voices: fixtures.mockVoices }))),
-      rest.delete('*/voice/:id', (_req, res, ctx) => res(ctx.json({ success: true })))
-    );
-    
-    renderWithProviders(<VoiceLibrary />);
-    
-    const deleteButtons = await screen.findAllByRole('button', { name: /delete|remove/i });
-    await user.click(deleteButtons[0]);
-    
-    const confirmButton = await screen.findByRole('button', { name: /confirm|yes|delete/i });
-    await user.click(confirmButton);
-    
-    await waitFor(() => {
-      expect(screen.getByText(/deleted|removed/i)).toBeInTheDocument();
-    });
-  });
-
-  it('M2.12.8: should not delete voice when cancelled', async () => {
-    const user = userEvent.setup();
-    server.use(
-      rest.get('*/voice/list', (_req, res, ctx) => res(ctx.json({ voices: fixtures.mockVoices })))
-    );
-    
-    renderWithProviders(<VoiceLibrary />);
-    
-    const initialCount = fixtures.mockVoices.length;
-    const deleteButtons = await screen.findAllByRole('button', { name: /delete|remove/i });
-    await user.click(deleteButtons[0]);
-    
-    const cancelButton = screen.getByRole('button', { name: /cancel|no/i });
-    await user.click(cancelButton);
-    
-    await waitFor(() => {
-      const voiceElements = screen.getAllByTestId(/voice-item-/);
-      expect(voiceElements.length).toBe(initialCount);
-    });
-  });
-
-  it('M2.12.9: should disable edit/delete during network request', async () => {
-    const user = userEvent.setup();
-    let resolveRequest: () => void;
-    const requestPromise = new Promise<void>(resolve => {
-      resolveRequest = resolve;
-    });
-    
-    server.use(
-      rest.get('*/voice/list', (_req, res, ctx) => res(ctx.json({ voices: fixtures.mockVoices }))),
-      rest.delete('*/voice/:id', async (_req, res, ctx) => {
-        await requestPromise;
+      rest.delete('*/voices/:id', (req, res, ctx) => {
+        deletedIds.push(req.params.id as string);
         return res(ctx.json({ success: true }));
       })
     );
     
     renderWithProviders(<VoiceLibrary />);
     
+    // The newest voice is listed first
     const deleteButtons = await screen.findAllByRole('button', { name: /delete|remove/i });
     await user.click(deleteButtons[0]);
     
-    const confirmButton = await screen.findByRole('button', { name: /confirm|yes|delete/i });
-    await user.click(confirmButton);
+    await waitFor(() => {
+      expect(screen.queryByText(fixtures.mockVoice3.name)).not.toBeInTheDocument();
+    });
+    expect(deletedIds).toEqual([fixtures.mockVoice3.id]);
+  });
+
+  it('M2.12.8: should not delete voice when cancelled', async () => {
+    const user = userEvent.setup();
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
     
-    expect(confirmButton).toBeDisabled();
+    renderWithProviders(<VoiceLibrary />);
     
-    resolveRequest!();
+    const deleteButtons = await screen.findAllByRole('button', { name: /delete|remove/i });
+    await user.click(deleteButtons[0]);
+    
+    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    expect(fetchSpy.mock.calls.filter(([, init]) => init?.method === 'DELETE')).toHaveLength(0);
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(fixtures.mockVoices.length);
   });
 });
 
 describe('M2.13: State Management', () => {
   it('M2.13.1: should persist voice list in context across navigation', async () => {
     const user = userEvent.setup();
-    server.use(
-      rest.get('*/voice/list', (_req, res, ctx) => res(ctx.json({ voices: fixtures.mockVoices })))
-    );
+    function LibraryPage() {
+      const [isOpen, setIsOpen] = useState(true);
+      return (
+        <>
+          <button onClick={() => setIsOpen(!isOpen)}>Switch page</button>
+          {isOpen && <VoiceLibrary />}
+        </>
+      );
+    }
     
-    const { rerender } = renderWithProviders(<VoiceLibrary />);
+    renderWithProviders(<LibraryPage />);
     
     await waitFor(() => {
-      expect(screen.getByText(fixtures.mockVoices[0].name)).toBeInTheDocument();
+      expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(fixtures.mockVoices.length);
     });
     
-    const voicesBefore = [...screen.getAllByTestId(/voice-item-/)];
-    expect(voicesBefore.length).toBeGreaterThan(0);
+    // From here the service fails, so a list shown after coming back can only come from the context
+    let failedLoads = 0;
+    server.use(
+      rest.get('*/voices', (_req, res, ctx) => {
+        failedLoads++;
+        return res(ctx.status(500), ctx.json({ error: 'Server error' }));
+      })
+    );
+    
+    await user.click(screen.getByRole('button', { name: /switch page/i }));
+    expect(screen.queryByText(fixtures.mockVoice1.name)).not.toBeInTheDocument();
+    
+    await user.click(screen.getByRole('button', { name: /switch page/i }));
+    await waitFor(() => {
+      expect(failedLoads).toBe(1);
+      expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(fixtures.mockVoices.length);
+    });
   });
 
   it('M2.13.2: should update voice list when voice added', async () => {
@@ -1744,67 +1233,38 @@ describe('M2.13: State Management', () => {
 
   it('M2.13.3: should update voice list when voice deleted', async () => {
     const user = userEvent.setup();
-    server.use(
-      rest.get('*/voice/list', (_req, res, ctx) => res(ctx.json({ voices: fixtures.mockVoices }))),
-      rest.delete('*/voice/:id', (_req, res, ctx) => res(ctx.json({ success: true })))
-    );
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
     
     renderWithProviders(<VoiceLibrary />);
     
-    const initialCount = (await screen.findAllByTestId(/voice-item-/)).length;
+    const initialCount = (await screen.findAllByRole('heading', { level: 3 })).length;
     
     const deleteButtons = screen.getAllByRole('button', { name: /delete|remove/i });
     await user.click(deleteButtons[0]);
     
-    const confirmButton = screen.getByRole('button', { name: /confirm|yes|delete/i });
-    await user.click(confirmButton);
-    
     await waitFor(() => {
-      const updatedVoices = screen.queryAllByTestId(/voice-item-/);
-      expect(updatedVoices.length).toBeLessThan(initialCount);
+      expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(initialCount - 1);
     });
   });
 
   it('M2.13.4: should update voice when renamed', async () => {
     const user = userEvent.setup();
-    server.use(
-      rest.get('*/voice/list', (_req, res, ctx) => res(ctx.json({ voices: fixtures.mockVoices }))),
-      rest.patch('*/voice/:id', (_req, res, ctx) => res(ctx.json({ success: true })))
-    );
+    vi.spyOn(window, 'prompt').mockReturnValue('Updated Name');
     
     renderWithProviders(<VoiceLibrary />);
     
+    // The newest voice is listed first
     const editButtons = await screen.findAllByRole('button', { name: /edit|rename/i });
     await user.click(editButtons[0]);
     
-    const nameInput = screen.getByDisplayValue(fixtures.mockVoices[0].name) as HTMLInputElement;
-    await user.clear(nameInput);
-    await user.type(nameInput, 'Updated Name');
-    
-    const confirmButton = screen.getByRole('button', { name: /confirm|save|ok/i });
-    await user.click(confirmButton);
-    
     await waitFor(() => {
-      expect(screen.getByText(/Updated Name/)).toBeInTheDocument();
+      expect(screen.getByText('Updated Name')).toBeInTheDocument();
     });
-  });
-
-  it('M2.13.5: should update voice status when approval changes', async () => {
-    const user = userEvent.setup();
-    server.use(
-      rest.get('*/voice/list', (_req, res, ctx) => res(ctx.json({ voices: fixtures.mockVoices }))),
-      rest.get('*/evaluate/voice/:id/poll', (_req, res, ctx) => res(ctx.json({ status: 'ready', score: 75 })))
-    );
-    
-    renderWithProviders(<VoiceLibrary />);
-    
-    await waitFor(() => {
-      expect(screen.getByText(/pending|approved/i)).toBeInTheDocument();
-    });
+    expect(screen.queryByText(fixtures.mockVoice3.name)).not.toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(fixtures.mockVoices.length);
   });
 
   it('M2.13.6: should track loading state during async operations', async () => {
-    const user = userEvent.setup();
     server.use(
       rest.get('*/voice/list', (_req, res, ctx) => res(ctx.json({ voices: fixtures.mockVoices })))
     );
@@ -1814,37 +1274,6 @@ describe('M2.13: State Management', () => {
     await waitFor(() => {
       expect(screen.queryByText(/loading/i)).not.toBeInTheDocument();
     });
-  });
-
-  it('M2.13.7: should track errors in context state', async () => {
-    const user = userEvent.setup();
-    server.use(
-      rest.get('*/voice/list', (_req, res, ctx) => res(ctx.status(500), ctx.json({ error: 'Server error' })))
-    );
-    
-    renderWithProviders(<VoiceLibrary />);
-    
-    await waitFor(() => {
-      expect(screen.getByText(/error|failed to load/i)).toBeInTheDocument();
-    });
-  });
-
-  it('M2.13.8: should clear errors when user dismisses', async () => {
-    const user = userEvent.setup();
-    server.use(
-      rest.get('*/voice/list', (_req, res, ctx) => res(ctx.status(500), ctx.json({ error: 'Server error' })))
-    );
-    
-    renderWithProviders(<VoiceLibrary />);
-    
-    await waitFor(() => {
-      expect(screen.getByText(/error|failed to load/i)).toBeInTheDocument();
-    });
-    
-    const closeButton = screen.getByRole('button', { name: /close|dismiss|�/i });
-    await user.click(closeButton);
-    
-    expect(screen.queryByText(/error|failed to load/i)).not.toBeInTheDocument();
   });
 });
 
@@ -1882,115 +1311,6 @@ describe('M2.14: Error Recovery', () => {
     await waitFor(() => {
       expect(screen.queryByText(/error/i)).not.toBeInTheDocument();
     });
-  });
-
-  it('M2.14.2: should retry failed delete', async () => {
-    const user = userEvent.setup();
-    let callCount = 0;
-    
-    server.use(
-      rest.get('*/voice/list', (_req, res, ctx) => res(ctx.json({ voices: fixtures.mockVoices }))),
-      rest.delete('*/voice/:id', (_req, res, ctx) => {
-        callCount++;
-        if (callCount === 1) {
-          return res(ctx.status(500), ctx.json({ error: 'Server error' }));
-        }
-        return res(ctx.json({ success: true }));
-      })
-    );
-    
-    renderWithProviders(<VoiceLibrary />);
-    
-    const deleteButtons = await screen.findAllByRole('button', { name: /delete|remove/i });
-    await user.click(deleteButtons[0]);
-    
-    let confirmButton = screen.getByRole('button', { name: /confirm|yes|delete/i });
-    await user.click(confirmButton);
-    
-    await waitFor(() => {
-      expect(screen.getByText(/error|failed/i)).toBeInTheDocument();
-    });
-    
-    const retryButton = screen.getByRole('button', { name: /retry/i });
-    await user.click(retryButton);
-    
-    await waitFor(() => {
-      expect(screen.getByText(/deleted|success/i)).toBeInTheDocument();
-    });
-  });
-
-  it('M2.14.3: should retry failed rename', async () => {
-    const user = userEvent.setup();
-    let callCount = 0;
-    
-    server.use(
-      rest.get('*/voice/list', (_req, res, ctx) => res(ctx.json({ voices: fixtures.mockVoices }))),
-      rest.patch('*/voice/:id', (_req, res, ctx) => {
-        callCount++;
-        if (callCount === 1) {
-          return res(ctx.status(500), ctx.json({ error: 'Server error' }));
-        }
-        return res(ctx.json({ success: true }));
-      })
-    );
-    
-    renderWithProviders(<VoiceLibrary />);
-    
-    const editButtons = await screen.findAllByRole('button', { name: /edit|rename/i });
-    await user.click(editButtons[0]);
-    
-    const nameInput = screen.getByDisplayValue(fixtures.mockVoices[0].name) as HTMLInputElement;
-    await user.clear(nameInput);
-    await user.type(nameInput, 'New Name');
-    
-    let confirmButton = screen.getByRole('button', { name: /confirm|save|ok/i });
-    await user.click(confirmButton);
-    
-    await waitFor(() => {
-      expect(screen.getByText(/error|failed/i)).toBeInTheDocument();
-    });
-    
-    const retryButton = screen.getByRole('button', { name: /retry/i });
-    await user.click(retryButton);
-    
-    await waitFor(() => {
-      expect(screen.getByText(/success|New Name/i)).toBeInTheDocument();
-    });
-  });
-
-  it('M2.14.4: should retry failed evaluation polling', async () => {
-    const user = userEvent.setup();
-    let callCount = 0;
-    
-    server.use(
-      rest.get('*/evaluate/voice/:id/poll', (_req, res, ctx) => {
-        callCount++;
-        if (callCount === 1) {
-          return res(ctx.status(500), ctx.json({ error: 'Evaluation service error' }));
-        }
-        return res(ctx.json({ status: 'ready', score: 85 }));
-      })
-    );
-    
-    renderWithProviders(<VoiceUpload />);
-    
-    const fileInput = screen.getByLabelText(/upload|select file/i) as HTMLInputElement;
-    const file = new File(['audio'], 'test.mp3', { type: 'audio/mpeg' });
-    
-    await user.upload(fileInput, file);
-    const uploadButton = screen.getByRole('button', { name: /upload|save/i });
-    await user.click(uploadButton);
-    
-    await waitFor(() => {
-      expect(screen.getByText(/evaluation failed|error/i)).toBeInTheDocument();
-    });
-    
-    const retryButton = await screen.findByRole('button', { name: /retry/i });
-    await user.click(retryButton);
-    
-    await waitFor(() => {
-      expect(screen.getByText(/85|score/i)).toBeInTheDocument();
-    }, { timeout: 5000 });
   });
 
   it('M2.14.5: should recover from network timeout', async () => {

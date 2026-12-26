@@ -46,7 +46,7 @@ You need Python 3.13 and Node.js with npm. The commands are for PowerShell on Wi
 ```powershell
 py -3.13 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements-dev.txt google-cloud-texttospeech
+python -m pip install -r requirements-dev.txt
 npm --prefix frontend ci
 ```
 
@@ -116,11 +116,13 @@ If Google cannot be set up at startup, the inference service falls back to the m
 
 3. Restart the inference service.
 
-Step 5 of that guide names settings from an earlier version. This app reads `CHATTERBOX_URL` and `CHATTERBOX_TIMEOUT_SECONDS`. The first request after an idle period is slow, because the model has to load.
+Step 5 of that guide explains each setting. The first request after an idle period is slow, because the model has to load.
 
-### Start everything with one script
+### Start with a script
 
 On Windows, `start-all.bat` opens all three parts in separate windows. Run it from a terminal where the virtual environment is active. It uses the `google` provider unless `INFERENCE_PROVIDER` is set in that terminal, whatever `.env` says.
+
+`start-voice-service.bat` and `start-inference-service.bat` start one service each, also with the virtual environment active. The inference script chooses its provider in the same way. It always uses `service-account-key.json` in the repository root as the Google key.
 
 ## Settings
 
@@ -137,7 +139,7 @@ The inference service reads these from the environment or from `.env`:
 | `VOICE_SERVICE_URL` | `http://localhost:8002` | Where to fetch voice samples |
 | `INFERENCE_HOST`, `INFERENCE_PORT` | `0.0.0.0`, `8003` | Address to listen on |
 
-Set `DATABASE_URL` yourself. The default needs a local PostgreSQL server and the `psycopg2` package, which the requirements do not include. For PostgreSQL, use `postgresql://user:password@localhost:5432/name`.
+Set `DATABASE_URL` yourself, as in the quick start. Without it, the inference service tries a PostgreSQL server on `localhost:5432` and creates its tables there if the default login works. For your own PostgreSQL server, use `postgresql://user:password@localhost:5432/name`.
 
 The voice service reads only `VOICE_SERVICE_PORT` (default `8002`), from the environment. The frontend's service URLs are in `frontend/.env.development`.
 
@@ -159,24 +161,26 @@ The [API contract](docs/.ai/chatterbox-original-app/API-Contract.md) has the det
 
 ## Tests
 
+Stop the app first, because the backend tests use ports 8002 and 8003.
+
 Backend, with the virtual environment active and the `.env` from the quick start:
 
 ```powershell
-python -m pip install pytest-asyncio
 python -m pip install --no-deps --only-binary=:all: --require-hashes -r requirements-evaluator.txt
 python -m pytest --ignore tests/test_persistence.py --ignore tests/test_authentication_consent.py --ignore tests/test_voice_enrollment.py
 ```
 
-The three ignored files need Docker. One other test is known to fail: `test_production_inference_module_missing`.
+On Windows, 105 tests pass and 17 are skipped. The skipped tests wait for features or test setup that were never finished. The three ignored files need Docker.
 
-Frontend, with the app stopped:
+Frontend:
 
 ```powershell
 npm --prefix frontend test -- --run
 npm --prefix frontend run type-check
+npm --prefix frontend run lint
 ```
 
-The frontend suite has 90 known failures out of 372 tests, all in `tts.spec.tsx` and `voice.spec.tsx`. `npm run lint` does not run yet, because its configuration names a plugin that is not installed.
+All 351 tests pass, but 153 of them are placeholders that check nothing: every test in `auth.spec.tsx` and `auth-api.spec.tsx` only says `expect(true).toBe(true)`, because login has no backend yet. The other 198 test the pages. Lint reports 0 errors and 34 warnings.
 
 The automated tests never call Chatterbox. Cloning is checked by hand against a deployed service.
 
@@ -184,10 +188,9 @@ The automated tests never call Chatterbox. Cloning is checked by hand against a 
 
 - **No real login.** The login and sign-up pages call a service on port 9000 that does not exist in this repository. Work on accounts, private voices and consent is in [PR 11](https://github.com/avinash2196/Voice-Narration/pull/11).
 - **Voices are shared.** Everyone who can reach the app sees every voice and can clone it. Only use a voice if its owner has agreed.
-- **Azure is listed but not available.** Choosing it at startup uses the mock provider.
+- **Azure is not available.** `GET /inference/backends` lists it, but choosing it at startup uses the mock provider.
 - **Generated audio is not deleted automatically.** A 30-day expiry date is recorded, but nothing removes the files.
-- **Some values on the pages are placeholders.** These include the rate limit, the approval score, the length of uploaded voices and the audio quality score. The home page still mentions ElevenLabs, Azure and a 5,000-character limit.
-- **`start-voice-service.bat` and `start-inference-service.bat` do not work** in a normal setup. Use the commands in [Quick start](#quick-start) or `start-all.bat`.
+- **A voice sample has no stop button.** It plays to its end, even after you leave the page. Only pressing Play on another voice stops it.
 
 ## Documentation
 
@@ -203,4 +206,4 @@ The voice-cloning feature was built with Prompt-Driven Development: approved req
 
 ## License
 
-This repository has no license file yet.
+[MIT](LICENSE)

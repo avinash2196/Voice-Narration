@@ -70,12 +70,6 @@ export const mockEvaluationResponse = {
   feedback: 'Excellent voice sample with clear audio quality',
 };
 
-export const mockEvaluationProcessing = {
-  status: 'processing',
-  score: null,
-  feedback: null,
-};
-
 export const mockEvaluationError = {
   status: 'error',
   score: null,
@@ -127,7 +121,6 @@ export function createMockVoiceList(count: number = 3) {
 
 export function createMockFile(
   name = 'voice-sample.mp3',
-  size = 5000000,
   type = 'audio/mpeg'
 ): File {
   const blob = new Blob(['mock audio content'], { type });

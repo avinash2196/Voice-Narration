@@ -6,6 +6,7 @@ import type { Voice } from '@/types/voice';
 
 export function VoiceLibrary() {
   const [isLoading, setIsLoading] = useState(false);
+  const [unplayableVoiceId, setUnplayableVoiceId] = useState<string | null>(null);
   const auth = useAuth();
   const { state: voiceState, dispatch: voiceDispatch } = useVoice();
   const playingVoiceRef = useRef<HTMLAudioElement | null>(null);
@@ -62,17 +63,22 @@ export function VoiceLibrary() {
     if (playingVoiceRef.current) {
       playingVoiceRef.current.pause();
     }
+    setUnplayableVoiceId(null);
 
-    const audio = new Audio(`data:audio/mp3;base64,SUQzBAAAAAAAI1NTVQAAAAAPAAADTmFtZQBUZXN0IEF1ZGlv`);
-    audio.play().catch(() => {
-      /* Silent fail for test environment */
-    });
+    const audio = new Audio(VoiceAPI.getSampleUrl(voiceId));
     playingVoiceRef.current = audio;
+    audio.play().catch((error) => {
+      // Starting another sample interrupts this one, which is not a failure
+      if (playingVoiceRef.current !== audio) return;
+      console.error('Failed to play voice sample:', error);
+      setUnplayableVoiceId(voiceId);
+    });
   };
 
-  const sortedVoices = [...voiceState.voices].sort(
-    (a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime()
-  );
+  // Google voices have no upload date. Counting them as the newest puts them first.
+  const uploadTime = (voice: Voice) =>
+    voice.uploadedAt ? new Date(voice.uploadedAt).getTime() : Number.MAX_SAFE_INTEGER;
+  const sortedVoices = [...voiceState.voices].sort((a, b) => uploadTime(b) - uploadTime(a));
 
   if (isLoading) {
     return <div className="p-4">Loading voices...</div>;
@@ -95,41 +101,34 @@ export function VoiceLibrary() {
 
           return (
             <div key={voice.id} className="p-4 border rounded bg-gray-50">
-              <div className="flex items-start justify-between mb-2">
-                <div className="flex-1">
-                  <h3 className="font-semibold">{voice.name}</h3>
-                  <div className="text-sm text-gray-600 space-y-1 mt-2">
-                    <p>Format: {voice.format}</p>
-                    <p>Duration: {voice.duration} seconds</p>
+              <div className="mb-2">
+                <h3 className="font-semibold">{voice.name}</h3>
+                <div className="text-sm text-gray-600 space-y-1 mt-2">
+                  {voice.format && <p>Format: {voice.format}</p>}
+                  {voice.fileSize !== undefined && (
                     <p>Size: {(voice.fileSize / 1024 / 1024).toFixed(1)} MB</p>
+                  )}
+                  {voice.uploadedAt && (
                     <p>Uploaded: {new Date(voice.uploadedAt).toLocaleDateString()}</p>
-                  </div>
-                </div>
-                <div className="flex flex-col gap-2">
-                  <span
-                    className={`px-2 py-1 rounded text-xs font-semibold text-white ${
-                      voice.status === 'approved'
-                        ? 'bg-green-500'
-                        : voice.status === 'rejected'
-                          ? 'bg-red-500'
-                          : 'bg-yellow-500'
-                    }`}
-                  >
-                    {voice.status.charAt(0).toUpperCase() + voice.status.slice(1)}
-                  </span>
-                  {voice.approvalScore !== null && (
-                    <span className="text-sm font-semibold">{voice.approvalScore}/100</span>
                   )}
                 </div>
               </div>
 
+              {unplayableVoiceId === voice.id && (
+                <p role="alert" className="text-sm text-red-600">
+                  This sample could not be played.
+                </p>
+              )}
+
               <div className="mt-3 flex gap-2">
-                <button
-                  onClick={() => handlePlay(voice.id)}
-                  className="flex-1 px-3 py-1 bg-blue-500 text-white text-sm rounded"
-                >
-                  Play
-                </button>
+                {!isSystemVoice && (
+                  <button
+                    onClick={() => handlePlay(voice.id)}
+                    className="flex-1 px-3 py-1 bg-blue-500 text-white text-sm rounded"
+                  >
+                    Play
+                  </button>
+                )}
                 <button
                   onClick={() => handleRename(voice)}
                   className="flex-1 px-3 py-1 bg-yellow-500 text-white text-sm rounded"

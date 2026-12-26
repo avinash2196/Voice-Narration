@@ -1,19 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { server } from './mocks/setup';
-import { http, HttpResponse } from 'msw';
-import {
-  AUTH_API_BASE_URL,
-  STORAGE_KEY_AUTH_TOKEN,
-  STORAGE_KEY_REFRESH_TOKEN,
-  RATE_LIMIT_PER_HOUR,
-} from '../src/utils/constants';
-import {
-  validSignupRequest,
-  validLoginRequest,
-  mockAuthResponse,
-  mockAuthErrors,
-  testUser,
-} from './fixtures/users';
 
 describe('Authentication API Integration (M2-RED)', () => {
   beforeEach(() => {
