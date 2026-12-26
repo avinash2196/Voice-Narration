@@ -333,8 +333,8 @@ Not proven, with the gap accepted in the requirements (Q8, Q10): a live PostgreS
 | Milestone | Status | Evidence / Notes |
 | --- | --- | --- |
 | PM-1 Python packages and test repair | Completed on 2026-12-25 | See [PM-1 evidence](#pm-1-evidence). The GitHub check passed. Committed as 5600794. |
-| PM-2 Startup RED | Completed on 2026-12-25 | See [PM-2 evidence](#pm-2-evidence). Valid RED: the 5 new tests fail for the approved reasons. |
-| PM-3 Startup GREEN | Completed on 2026-12-25 | See [PM-3 evidence](#pm-3-evidence). The 5 new tests pass; backend suite 105 passed, 17 skipped. |
+| PM-2 Startup RED | Completed on 2026-12-25 | See [PM-2 evidence](#pm-2-evidence). Valid RED: the 5 new tests fail for the approved reasons. Committed as bc15560. |
+| PM-3 Startup GREEN | Completed on 2026-12-25 | See [PM-3 evidence](#pm-3-evidence). The 5 new tests pass; backend suite 105 passed, 17 skipped. Committed as bc15560. |
 | PM-4 Page content RED | Pending | |
 | PM-5 Page content GREEN | Pending | |
 | PM-6 Play RED | Pending | |
