@@ -154,7 +154,7 @@ Not proven, with the gap accepted in the requirements (Q4): Google Text-to-Speec
 | --- | --- | --- |
 | LM-1 Page fixes RED | Completed 2026-12-26 | 5 new tests fail as intended, 346 existing tests pass, type-check exit code 0. See "LM-1 evidence" below. Committed as f814bcf. |
 | LM-2 Page fixes GREEN | Completed 2026-12-26 | 351 frontend tests pass, type-check exit code 0, 11 voice service tests pass, and the real browser run passed. See "LM-2 evidence" below. Committed as f814bcf. |
-| LM-3 Application guide | Completed 2026-12-26 | The guide is replaced and all 62 statements checked against the code are confirmed. 351 frontend tests pass, type-check exit code 0, 11 voice service tests pass. See "LM-3 evidence" below. |
+| LM-3 Application guide | Completed 2026-12-26 | The guide is replaced and all 62 statements checked against the code are confirmed. 351 frontend tests pass, type-check exit code 0, 11 voice service tests pass. See "LM-3 evidence" below. Committed as e0589bd. |
 
 ### LM-1 evidence (RED, 2026-12-26, at `8fcbd6d`)
 
