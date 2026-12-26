@@ -337,8 +337,8 @@ Not proven, with the gap accepted in the requirements (Q8, Q10): a live PostgreS
 | PM-3 Startup GREEN | Completed on 2026-12-25 | See [PM-3 evidence](#pm-3-evidence). The 5 new tests pass; backend suite 105 passed, 17 skipped. Committed as bc15560. |
 | PM-4 Page content RED | Completed on 2026-12-25 | See [PM-4 evidence](#pm-4-evidence). Valid RED: the 19 new test cases fail for the approved reasons; the other 325 frontend tests pass. Committed as 909ecdb. |
 | PM-5 Page content GREEN | Completed on 2026-12-26 | See [PM-5 evidence](#pm-5-evidence). The 19 PM-4 cases pass; frontend suite 344 passed, 0 failed, 0 skipped; type-check passes. Committed as 909ecdb. |
-| PM-6 Play RED | Completed on 2026-12-26 | See [PM-6 evidence](#pm-6-evidence). Valid RED: the 4 new or updated tests fail for the approved reasons; the other 342 frontend tests pass. |
-| PM-7 Play GREEN | Completed on 2026-12-26 | See [PM-7 evidence](#pm-7-evidence). The 4 PM-6 tests pass; frontend suite 346 passed, 0 failed; type-check passes. In a real browser an uploaded WAV plays. |
+| PM-6 Play RED | Completed on 2026-12-26 | See [PM-6 evidence](#pm-6-evidence). Valid RED: the 4 new or updated tests fail for the approved reasons; the other 342 frontend tests pass. Committed as 2be0593. |
+| PM-7 Play GREEN | Completed on 2026-12-26 | See [PM-7 evidence](#pm-7-evidence). The 4 PM-6 tests pass; frontend suite 346 passed, 0 failed; type-check passes. In a real browser an uploaded WAV plays. Committed as 2be0593. |
 | PM-8 Lint | Pending | |
 | PM-9 Documents and license | Pending | |
 
