@@ -154,7 +154,7 @@ Not proven, with the gap accepted in the requirements (Q4): Google Text-to-Speec
 | --- | --- | --- |
 | LM-1 Page fixes RED | Completed 2026-12-26 | 5 new tests fail as intended, 346 existing tests pass, type-check exit code 0. See "LM-1 evidence" below. Committed as f814bcf. |
 | LM-2 Page fixes GREEN | Completed 2026-12-26 | 351 frontend tests pass, type-check exit code 0, 11 voice service tests pass, and the real browser run passed. See "LM-2 evidence" below. Committed as f814bcf. |
-| LM-3 Application guide | Pending | |
+| LM-3 Application guide | Completed 2026-12-26 | The guide is replaced and all 62 statements checked against the code are confirmed. 351 frontend tests pass, type-check exit code 0, 11 voice service tests pass. See "LM-3 evidence" below. |
 
 ### LM-1 evidence (RED, 2026-12-26, at `8fcbd6d`)
 
@@ -231,6 +231,77 @@ Real browser run, by the main session on 2026-12-26, in the built-in browser, wi
 | Text to speech | One generation, one entry in Generation History, without loading the page again. The service also holds one generation. |
 
 The browser console showed no error on the speech page. The servers are stopped and the clone is deleted.
+
+### LM-3 evidence (OTHER, 2026-12-26, uncommitted on `22add6b`)
+
+Baseline, recorded before the change. The old guide had 425 lines:
+
+| Wrong content | Lines found |
+| --- | --- |
+| Voice approval | 21 |
+| ElevenLabs or Azure | 4 |
+| Rate limits or quota | 12, including the one naming `RateLimitDisplay.tsx` |
+| 5,000-character limit | 4 |
+| Evaluation and Jobs services | 2 |
+| "Production" | 2 |
+| `VoiceApproval.tsx`, `QualityMetrics.tsx`, `RateLimitDisplay.tsx` | 1 each; none of these files is in the repository |
+
+The guide was then replaced with the text in `002_Implementation_Plan_LM-3.md`, copied from the plan by script. It now has 54 lines. The plan's guide check printed:
+
+```text
+same as plan: True
+banned words: []
+missing links: []
+rows checked: 62 wrong: []
+```
+
+- The 62 rows are the plan's table "Where Each Statement Comes From". Each names the file and line that confirms a statement in the guide.
+- `git grep -n "MAX_TEXT_LENGTH" -- frontend/src` printed only the definition, `frontend/src/utils/constants.ts:10`.
+- `git grep -n "9000" -- voice_narration '*.bat' '*.yaml'` printed nothing.
+
+The fast check of `001_Implementation_Plan_LM-1_LM-2.md` with `RUN=lm3`, all parts at the same time:
+
+```text
+page-content exit 0          Tests  24 passed (24)
+voice-a exit 0               Tests  43 passed | 29 skipped (72)
+voice-b exit 0               Tests  29 passed | 43 skipped (72)
+tts exit 0                   Tests  83 passed (83)
+tts-provider-choice exit 0   Tests  19 passed (19)
+auth exit 0                  Tests  73 passed (73)
+auth-api exit 0              Tests  80 passed (80)
+type-check exit 0
+```
+
+Total: 351 passed, 0 failed. The skipped tests are only the `-t` split of `voice.spec.tsx`; both parts together run all 72.
+
+The voice service tests, `.venv/Scripts/python -m pytest -q tests/test_voice_sample_persistence_red.py`:
+
+```text
+exit 0
+11 passed, 2 warnings in 24.32s
+```
+
+`git status --short`, before this evidence was recorded:
+
+```text
+ M docs/guides/APPLICATION_WORKFLOW.md
+?? docs/.ai/library-and-history-fixes/002_Implementation_Plan_LM-3.md
+?? docs/.ai/public-readiness-fixes/006_Implementation_Plan_PM-8.md
+```
+
+| Criterion | Result |
+| --- | --- |
+| 1. The guide is exactly the plan's text, with none of the searched words | Met |
+| 2. Every table row is confirmed, and the guide's link opens an existing file | Met |
+| 3. Frontend suite, type-check and voice service tests pass | Met |
+| 4. Only the guide changed, apart from this folder | Met by LM-3. The PM-8 plan was there before and was not touched. |
+
+Deviations:
+
+- Execution step 1 expects nothing outside this folder. The approved PM-8 plan of `public-readiness-fixes` was also uncommitted; the instructions for this run name it as expected.
+- The three checks ran at the same time instead of one after another, as asked for this run. Their commands are unchanged.
+
+The plan has no contingencies. All started processes have ended.
 
 ## Risks
 
