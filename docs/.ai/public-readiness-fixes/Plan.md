@@ -332,9 +332,9 @@ Not proven, with the gap accepted in the requirements (Q8, Q10): a live PostgreS
 
 | Milestone | Status | Evidence / Notes |
 | --- | --- | --- |
-| PM-1 Python packages and test repair | Completed on 2026-12-25 | See [PM-1 evidence](#pm-1-evidence). The GitHub check is added once the pull request exists. Committed as 5600794. |
-| PM-2 Startup RED | Pending | |
-| PM-3 Startup GREEN | Pending | |
+| PM-1 Python packages and test repair | Completed on 2026-12-25 | See [PM-1 evidence](#pm-1-evidence). The GitHub check passed. Committed as 5600794. |
+| PM-2 Startup RED | Completed on 2026-12-25 | See [PM-2 evidence](#pm-2-evidence). Valid RED: the 5 new tests fail for the approved reasons. |
+| PM-3 Startup GREEN | Completed on 2026-12-25 | See [PM-3 evidence](#pm-3-evidence). The 5 new tests pass; backend suite 105 passed, 17 skipped. |
 | PM-4 Page content RED | Pending | |
 | PM-5 Page content GREEN | Pending | |
 | PM-6 Play RED | Pending | |
@@ -373,7 +373,61 @@ The plan's diffs, applied to clean copies of the files at `190a9d2`, give the sa
 
 **Cleanup:** no process started by this run is still running. `.venv`, `.env` (created in step 4) and `frontend/node_modules` stay; Git ignores them.
 
-**Outstanding:** the "Developer prerequisites" check on the pull request, with both packages in its version list.
+**GitHub check:** "Developer prerequisites" passed on `3464c15` in [pull request 14](https://github.com/avinash2196/Voice-Narration/pull/14), on both of its runs: [push](https://github.com/avinash2196/Voice-Narration/actions/runs/51884175379) and [pull request](https://github.com/avinash2196/Voice-Narration/actions/runs/51884179172). It built the test image. Its version list has `google-cloud-texttospeech==2.38.0` and `pytest-asyncio==1.5.0`. It does not run the two test suites.
+
+**Outstanding:** nothing.
+
+### PM-2 evidence
+
+Run on 2026-12-25 on this machine, on `3464c15` plus `tests/test_startup.py`, with Python 3.13.17. `python` is `.venv/Scripts/python`. The log is `pm2-backend.log` in the user's temporary folder.
+
+| Command | Result |
+| --- | --- |
+| `grep -c '^DATABASE_URL=sqlite' .env` | `1` |
+| `Test-Path env:DATABASE_URL` | `False` |
+| `Get-NetTCPConnection -State Listen -LocalPort 8002,8003 -ErrorAction SilentlyContinue`, before and after the suite | No output |
+| `python -m pytest --ignore tests/test_persistence.py --ignore tests/test_authentication_consent.py --ignore tests/test_voice_enrollment.py` | `5 failed, 100 passed, 17 skipped, 171 warnings in 140.15s` |
+| `git status --short` | Only `tests/test_startup.py` and `docs/.ai/public-readiness-fixes/` |
+
+The 5 failures are the 5 new tests:
+
+| Test in `tests/test_startup.py` | Failure |
+| --- | --- |
+| `test_voice_service_script_starts_its_service_from_another_folder` | The script ended with `No module named 'voice_narration'` |
+| `test_inference_service_script_starts_its_service_from_another_folder[provider-set]` | Same. The script also printed `INFERENCE_PROVIDER=google`, although `mock` was set. |
+| `test_inference_service_script_starts_its_service_from_another_folder[provider-not-set]` | The script ended with `No module named 'voice_narration'` |
+| `test_inference_script_uses_google_only_when_no_provider_is_set` | `assert 'google' == 'mock'` |
+| `test_default_database_url_loads_with_the_installed_driver` | `No module named 'psycopg2'`, raised when the module creates its engine |
+
+No new test passed, as the Implementation Plan expects. The test file is identical to the code in that plan.
+
+**Deviations:** the commands ran in Git Bash instead of PowerShell, with `.venv/Scripts/python` called directly and `grep` instead of `Select-String`. The port and `Test-Path` checks ran in PowerShell.
+
+**Cleanup:** no process started by this run is still running.
+
+### PM-3 evidence
+
+Run on 2026-12-25 on this machine, on `3464c15` plus `tests/test_startup.py` and the approved diff, with Python 3.13.17. `python` is `.venv/Scripts/python`. Logs are `pm3-*.log` in the user's temporary folder.
+
+| Command | Result |
+| --- | --- |
+| `grep -n "^DATABASE_URL=sqlite" .env` | One matching line |
+| `Test-Path env:DATABASE_URL` | `False` |
+| `Get-NetTCPConnection -State Listen -LocalPort 8002,8003 -ErrorAction SilentlyContinue`, before and after the tests | No output |
+| `git apply --check pm3.diff`, then `git apply pm3.diff` | Applied. `git diff` of the three files is identical to the diff in the Implementation Plan. |
+| `python -m pytest --ignore tests/test_persistence.py --ignore tests/test_authentication_consent.py --ignore tests/test_voice_enrollment.py --ignore tests/test_startup.py` | `100 passed, 17 skipped, 171 warnings in 84.91s` |
+| `python -m pytest tests/test_startup.py` | `5 passed in 32.57s` |
+| `python -m pytest tests/test_startup.py`, second run without cleaning up | `5 passed in 20.48s` |
+| `git status --short` | Only the three GREEN files, `tests/test_startup.py` and `docs/.ai/public-readiness-fixes/` |
+
+Backend suite in total: 105 passed, 17 skipped, 0 failed, as expected. The 5 tests that failed in PM-2 now pass, and `tests/test_startup.py` is unchanged since then.
+
+**Deviations:**
+
+- To save time, the backend suite ran as two parts at the same time: `tests/test_startup.py`, and everything else. The second run of the new tests also overlapped with the other part. Every test in the planned command ran.
+- The commands ran in Git Bash instead of PowerShell, with `.venv/Scripts/python` called directly and `grep` instead of `Select-String`. The port and `Test-Path` checks ran in PowerShell.
+
+**Cleanup:** the tests stopped the services they started, and nothing listens on ports 8002 and 8003.
 
 ## Risks
 

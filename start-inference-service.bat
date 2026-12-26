@@ -8,7 +8,7 @@ echo ============================================
 echo.
 
 REM Set environment variables
-set INFERENCE_PROVIDER=google
+if not defined INFERENCE_PROVIDER set "INFERENCE_PROVIDER=google"
 set GOOGLE_APPLICATION_CREDENTIALS=.\service-account-key.json
 set VOICE_SERVICE_PORT=8002
 
@@ -18,8 +18,8 @@ echo  GOOGLE_APPLICATION_CREDENTIALS=%GOOGLE_APPLICATION_CREDENTIALS%
 echo  VOICE_SERVICE_PORT=%VOICE_SERVICE_PORT%
 echo.
 
-REM Change to voice_narration directory
-cd voice_narration
+REM Run from the repository root, where Python finds the voice_narration package
+cd /d "%~dp0"
 
 echo ============================================
 echo Starting Inference Service (TTS) on port 8003

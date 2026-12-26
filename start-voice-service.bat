@@ -14,8 +14,8 @@ echo Environment Variables:
 echo  VOICE_SERVICE_PORT=%VOICE_SERVICE_PORT%
 echo.
 
-REM Change to voice_narration directory
-cd voice_narration
+REM Run from the repository root, where Python finds the voice_narration package
+cd /d "%~dp0"
 
 echo ============================================
 echo Starting Voice Service on port 8002
