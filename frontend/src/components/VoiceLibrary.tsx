@@ -75,9 +75,10 @@ export function VoiceLibrary() {
     });
   };
 
-  const sortedVoices = [...voiceState.voices].sort(
-    (a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime()
-  );
+  // Google voices have no upload date. Counting them as the newest puts them first.
+  const uploadTime = (voice: Voice) =>
+    voice.uploadedAt ? new Date(voice.uploadedAt).getTime() : Number.MAX_SAFE_INTEGER;
+  const sortedVoices = [...voiceState.voices].sort((a, b) => uploadTime(b) - uploadTime(a));
 
   if (isLoading) {
     return <div className="p-4">Loading voices...</div>;
@@ -103,9 +104,13 @@ export function VoiceLibrary() {
               <div className="mb-2">
                 <h3 className="font-semibold">{voice.name}</h3>
                 <div className="text-sm text-gray-600 space-y-1 mt-2">
-                  <p>Format: {voice.format}</p>
-                  <p>Size: {(voice.fileSize / 1024 / 1024).toFixed(1)} MB</p>
-                  <p>Uploaded: {new Date(voice.uploadedAt).toLocaleDateString()}</p>
+                  {voice.format && <p>Format: {voice.format}</p>}
+                  {voice.fileSize !== undefined && (
+                    <p>Size: {(voice.fileSize / 1024 / 1024).toFixed(1)} MB</p>
+                  )}
+                  {voice.uploadedAt && (
+                    <p>Uploaded: {new Date(voice.uploadedAt).toLocaleDateString()}</p>
+                  )}
                 </div>
               </div>
 

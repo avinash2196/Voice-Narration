@@ -3,12 +3,13 @@ export type VoiceStatus = 'pending' | 'approved' | 'rejected';
 export interface Voice {
   id: string;
   name: string;
-  format: 'MP3' | 'WAV' | 'OGG';
+  // Google voices have no format, file size or upload date
+  format?: 'MP3' | 'WAV' | 'OGG';
   provider?: 'google' | 'azure' | 'elevenlabs';
   language?: string;
   duration: number;
-  fileSize: number;
-  uploadedAt: string;
+  fileSize?: number;
+  uploadedAt?: string;
   status: VoiceStatus;
   approvalScore: number | null;
 }

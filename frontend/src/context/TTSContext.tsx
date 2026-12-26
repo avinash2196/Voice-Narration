@@ -48,7 +48,6 @@ function ttsReducer(state: TTSState, action: TTSAction): TTSState {
         ...state,
         isGenerating: false,
         currentGeneration: action.payload,
-        generationHistory: [action.payload, ...state.generationHistory],
       };
 
     case 'GENERATION_FAILED':

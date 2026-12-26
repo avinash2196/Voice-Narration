@@ -239,7 +239,7 @@ function HomePageContent({ onLogout }: { onLogout: () => void }) {
             <div>
               <h3 style={{ fontWeight: 'bold', color: '#1f2937', marginBottom: '8px' }}>Delete voice?</h3>
               <p style={{ fontSize: '14px', color: '#6b7280' }}>
-                Yes! Go to Voice Management → Click delete on any voice
+                You can delete voices you recorded or uploaded: Voice Management → Voice Library → Delete. Google voices cannot be deleted.
               </p>
             </div>
           </div>

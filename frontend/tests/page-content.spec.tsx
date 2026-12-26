@@ -1,6 +1,7 @@
 // ============================================================================
 // The pages show only what is real (public-readiness-fixes PM-4;
-// requirements PR-8, PR-9, PR-10; decisions PD-1, PD-3, PD-5).
+// requirements PR-8, PR-9, PR-10; decisions PD-1, PD-3, PD-5), and the library,
+// history and home page fixes (library-and-history-fixes LM-1; LR-1 to LR-4).
 //
 // The voice and inference services are msw stand-ins that answer as the approved
 // API contract defines. A catch-all handler answers every other request, so no
@@ -8,7 +9,7 @@
 // ============================================================================
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { rest } from 'msw';
 
@@ -301,5 +302,85 @@ describe('PM-4: voice upload (PD-1, PD-3)', () => {
     await uploadFile();
 
     expect(await screen.findByText(/server error/i)).not.toHaveTextContent(/evaluat/i);
+  });
+});
+
+describe('LM-1: generation history (LR-1)', () => {
+  // The history list the service returns stays empty, so every entry shown comes from the page
+  async function generateOnSpeechPage() {
+    openPage('/tts');
+    await waitForSpeechForm();
+    await generateSpeech();
+    await screen.findByTestId('audio-player-container');
+  }
+
+  it('LM-1.1: lists a generation once when its result is ready at once', async () => {
+    await generateOnSpeechPage();
+
+    expect(screen.getAllByTestId(/^history-item-/)).toHaveLength(1);
+  });
+
+  it('LM-1.2: lists a generation once when its result arrives after polling', async () => {
+    let statusChecks = 0;
+    server.use(
+      rest.post(`${INFERENCE}/inference/jobs/:jobId/infer`, (req, res, ctx) =>
+        res(ctx.json({ job_id: req.params.jobId, status: 'processing' }))
+      ),
+      rest.get(`${INFERENCE}/inference/jobs/:jobId/output`, (_req, res, ctx) => {
+        statusChecks += 1;
+        return res(ctx.json({ audio_bytes: 'UklGRg==', duration_seconds: 2 }));
+      })
+    );
+    await generateOnSpeechPage();
+
+    expect(statusChecks).toBe(1);
+    expect(screen.getAllByTestId(/^history-item-/)).toHaveLength(1);
+  });
+});
+
+describe('LM-1: voice library (LR-2, LR-3)', () => {
+  function detailLines(name: string) {
+    const details = screen.getByRole('heading', { name }).nextElementSibling;
+    return Array.from(details!.children).map(({ textContent }) => textContent);
+  }
+
+  it('LM-1.3: shows format, size and upload date only for a voice that has them', async () => {
+    openPage('/voices');
+    await screen.findByText(UPLOADED_VOICE.name);
+
+    const uploadDate = new Date(UPLOADED_VOICE.uploadedAt).toLocaleDateString();
+    expect(detailLines(UPLOADED_VOICE.name)).toEqual([
+      'Format: WAV',
+      'Size: 0.1 MB',
+      `Uploaded: ${uploadDate}`,
+    ]);
+    expect(detailLines(GOOGLE_VOICE.name)).toEqual([]);
+    expect(document.body).not.toHaveTextContent(/NaN|Invalid Date/);
+  });
+
+  it('LM-1.4: lists Google voices first, then uploads with the newest first', async () => {
+    const hindiVoice = { ...GOOGLE_VOICE, id: 'hi-IN-Neural2-A', name: 'Google Neural2-A (Hindi)' };
+    const oldest = { ...UPLOADED_VOICE, id: 'voice-1', name: 'Oldest', uploadedAt: '2026-11-11T10:00:00' };
+    const middle = { ...UPLOADED_VOICE, id: 'voice-2', name: 'Middle', uploadedAt: '2026-11-12T10:00:00' };
+    const newest = { ...UPLOADED_VOICE, id: 'voice-3', name: 'Newest', uploadedAt: '2026-11-13T10:00:00' };
+    voices = [middle, GOOGLE_VOICE, oldest, newest, hindiVoice];
+    openPage('/voices');
+
+    const heading = await screen.findByRole('heading', { name: 'My Voices' });
+    const names = within(heading.parentElement!)
+      .getAllByRole('heading', { level: 3 })
+      .map(({ textContent }) => textContent);
+    expect(names).toEqual([GOOGLE_VOICE.name, hindiVoice.name, 'Newest', 'Middle', 'Oldest']);
+  });
+});
+
+describe('LM-1: home page (LR-4)', () => {
+  it('LM-1.5: says which voices can be deleted and which cannot', async () => {
+    await openHomePage();
+
+    const answer = screen.getByRole('heading', { name: 'Delete voice?' }).nextElementSibling;
+    expect(answer).toHaveTextContent(/record.*upload/i);
+    expect(answer).toHaveTextContent(/Google voices cannot/i);
+    expect(answer).not.toHaveTextContent(/any voice/i);
   });
 });
