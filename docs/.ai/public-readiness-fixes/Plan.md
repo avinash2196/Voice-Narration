@@ -339,8 +339,8 @@ Not proven, with the gap accepted in the requirements (Q8, Q10): a live PostgreS
 | PM-5 Page content GREEN | Completed on 2026-12-26 | See [PM-5 evidence](#pm-5-evidence). The 19 PM-4 cases pass; frontend suite 344 passed, 0 failed, 0 skipped; type-check passes. Committed as 909ecdb. |
 | PM-6 Play RED | Completed on 2026-12-26 | See [PM-6 evidence](#pm-6-evidence). Valid RED: the 4 new or updated tests fail for the approved reasons; the other 342 frontend tests pass. Committed as 2be0593. |
 | PM-7 Play GREEN | Completed on 2026-12-26 | See [PM-7 evidence](#pm-7-evidence). The 4 PM-6 tests pass; frontend suite 346 passed, 0 failed; type-check passes. In a real browser an uploaded WAV plays. Committed as 2be0593. |
-| PM-8 Lint | Pending | |
-| PM-9 Documents and license | Pending | |
+| PM-8 Lint | Completed on 2026-12-26 | See [PM-8 evidence](#pm-8-evidence). Lint: 0 errors (50 before), 34 warnings; frontend suite 351 passed, 0 failed, same as before; type-check passes. |
+| PM-9 Documents and license | Completed on 2026-12-26 | See [PM-9 evidence](#pm-9-evidence). Document check: no problems. README commands work. Backend 105 passed, 17 skipped; frontend 351 passed; lint 0 errors. |
 
 ### PM-1 evidence
 
@@ -563,6 +563,78 @@ The browser's player reported the playback; nobody listened to the sound. Google
 **Deviations:** one extra command, the `M2\.11:` run, to show the four tests by name. The planned log does not list passing tests.
 
 **Cleanup:** no test process started by this run is still running.
+
+### PM-8 evidence
+
+Run on 2026-12-26 on this machine, on `22add6b` plus the diff in `006_Implementation_Plan_PM-8.md`. Logs are `pm8-*.log` in the session's temporary folder.
+
+**Baseline** of the unmodified code. The last row ran after the install, because it needs the plugins; the others ran before any change:
+
+| Command | Result |
+| --- | --- |
+| `git status --short` | Nothing outside `docs/` |
+| `npm run lint` | Exit code 2: `ESLint couldn't find the plugin "eslint-plugin-react-hooks"` |
+| The seven test commands below | 351 passed, 0 failed, with the same count per file as below |
+| `npm run type-check` | Exit code 0 |
+| ESLint with both plugins, on a temporary copy of `22add6b` | `84 problems (50 errors, 34 warnings)` |
+
+**After the change:**
+
+| Command | Result |
+| --- | --- |
+| `git apply --check pm8.diff`, then `git apply pm8.diff` | Applied. `git diff` of `frontend` is identical to the diff in the Implementation Plan. |
+| `npm --prefix frontend ci` | Exit code 0. Installed `react-hooks` 5.2.0 and `react-refresh` 0.4.26. |
+| `npm run lint` | Exit code 0, `34 problems (0 errors, 34 warnings)` |
+| `npx vitest --run tests/voice.spec.tsx -t "M2\.[1-7]:"` | `Tests 43 passed, 29 skipped (72)` |
+| `npx vitest --run tests/voice.spec.tsx -t "M2\.(9\|1[0-9]):"` | `Tests 29 passed, 43 skipped (72)` |
+| `npx vitest --run tests/page-content.spec.tsx` | `Tests 24 passed (24)` |
+| `npx vitest --run tests/tts.spec.tsx` | `Tests 83 passed (83)` |
+| `npx vitest --run tests/tts-provider-choice.spec.tsx` | `Tests 19 passed (19)` |
+| `npx vitest --run tests/auth.spec.tsx` | `Tests 73 passed (73)` |
+| `npx vitest --run tests/auth-api.spec.tsx` | `Tests 80 passed (80)` |
+| `npm run type-check` | Exit code 0 |
+| `ls frontend/tests/*.spec.tsx` | The six files above, so they are the full suite |
+| `git diff` of `frontend`, searched for changed test titles, `expect` lines, added `eslint-disable` comments and `.eslintrc.json` | No output |
+| `git status --short`, after the tests | The 17 files in scope and `docs/` |
+
+In total: 351 passed, 0 failed, the same number as before. The skipped counts come only from the `-t` filter. The 34 warnings are 28 `any` types, 3 `console` calls and 3 `only-export-components`.
+
+**Deviations:** the baseline was measured again before the change, which the execution steps do not list. Its first ESLint count on the temporary copy failed because the copy had no installed packages; it was run again with this worktree's packages and its unchanged `.eslintrc.json`.
+
+**Cleanup:** no process started by this run is still running. The temporary copy was deleted.
+
+### PM-9 evidence
+
+Run on 2026-12-26 on this machine, on `22add6b` plus the uncommitted PM-8 and LM-3 changes and the five files of `007_Implementation_Plan_PM-9.md`, with Python 3.13.17. Logs are `pm9-*.log` in the session's temporary folder.
+
+**Baseline:** `doccheck.py`, run on a temporary clone of `22add6b`, reported problems in all four documents: the old `VOICE_CLONING_*` and `CHATTERBOX_API_BASE_URL` settings, the `"mode"` call and 600 seconds in the Chatterbox guide; `pnpm` commands and unused setting names in the two frontend files; and `psycopg2`, 372 tests, ElevenLabs and the missing license in the root README.
+
+| Command | Result |
+| --- | --- |
+| `git status --short`, before any change | Only PM-8's files, `docs/guides/APPLICATION_WORKFLOW.md` and the two `docs/.ai/` folders |
+| Step 2 script, then `git apply --check pm9.diff` and `git apply pm9.diff` | Applied |
+| `python doccheck.py` | `checked: {'setting': 22, 'npm command': 14, 'module': 3, 'file': 9, 'call': 11, 'link': 9}`, `problems: []` |
+| `git apply --check -R pm9.diff` | `diff applied in full` |
+| `python -m pip install -r requirements-dev.txt` | Exit code 0 |
+| `python -m pip install --no-deps --only-binary=:all: --require-hashes -r requirements-evaluator.txt` | Exit code 0 |
+| `python smoke.py` | The three parts, the generation and its removal each gave `200`; audio starts with `b'RIFF'` |
+| `npm --prefix frontend test -- --run` | `Test Files 6 passed (6)`, `Tests 351 passed (351)` |
+| `npm --prefix frontend run type-check` | Exit code 0 |
+| `npm --prefix frontend run lint` | Exit code 0, `34 problems (0 errors, 34 warnings)` |
+| `python -m pytest tests/test_startup.py` | `5 passed in 16.60s` |
+| `python -m pytest --ignore tests/test_persistence.py --ignore tests/test_authentication_consent.py --ignore tests/test_voice_enrollment.py --ignore tests/test_startup.py` | `100 passed, 17 skipped, 171 warnings in 42.68s` |
+| `git diff --stat 190a9d2 -- tests/test_voice_sample_persistence_red.py` | No output. Its 11 tests passed. |
+| `git status --short`, after the tests | The files of the first row and the five files in scope. PM-8's and LM-3's changes are the same as before. |
+
+Backend suite in total: 105 passed, 17 skipped, 0 failed. All results match the plan.
+
+**Deviations:**
+
+- The backend suite ran as two processes at the same time, `tests/test_startup.py` and everything else, to save time. Every test in the planned command ran.
+- The frontend checks ran before the backend suite instead of after it.
+- The baseline was measured again, in the temporary clone. The new `LICENSE` was copied into it, because `doccheck.py` stops when that file is missing.
+
+**Cleanup:** no process started by this run is still running, and nothing listens on ports 5173, 8002 and 8003. The generation made by `smoke.py` was removed and the temporary clone deleted.
 
 ## Risks
 
