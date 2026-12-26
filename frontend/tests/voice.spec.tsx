@@ -3,7 +3,7 @@
 // ============================================================================
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { rest } from 'msw';
@@ -941,31 +941,109 @@ describe('M2.10: Voice Library Display', () => {
 });
 
 describe('M2.11: Voice Playback', () => {
-  it('M2.11.1: should show play button for each voice', async () => {
+  // As the voice service lists its preloaded voices: no format, size or upload date
+  const googleVoice = {
+    id: 'en-US-Neural2-A',
+    name: 'Google Neural2-A (US English)',
+    provider: 'google',
+    language: 'en-US',
+    gender: 'Female',
+    approvalScore: 100,
+    status: 'approved',
+  };
+
+  beforeEach(() => {
     server.use(
-      rest.get('*/voice/list', (_req, res, ctx) => res(ctx.json({ voices: fixtures.mockVoices })))
+      rest.get('*/voices', (_req, res, ctx) => res(ctx.json({ data: [googleVoice, ...fixtures.mockVoices] })))
     );
-    
-    renderWithProviders(<VoiceLibrary />);
-    
-    await waitFor(() => {
-      const playButtons = screen.getAllByRole('button', { name: /play/i });
-      expect(playButtons.length).toBeGreaterThan(0);
-    });
   });
 
-  it('M2.11.2: should play audio when play button clicked', async () => {
+  function voiceCard(name: string) {
+    const card = screen
+      .getAllByRole('button', { name: /edit/i })
+      .map((button) => button.parentElement!.parentElement!)
+      .find((element) => within(element).queryByRole('heading', { name }));
+    return within(card!);
+  }
+
+  it('M2.11.1: should show play button for each uploaded voice and none for Google voices', async () => {
+    renderWithProviders(<VoiceLibrary />);
+    
+    await screen.findByText(googleVoice.name);
+    for (const voice of fixtures.mockVoices) {
+      expect(voiceCard(voice.name).getByRole('button', { name: /play/i })).toBeInTheDocument();
+    }
+    expect(voiceCard(googleVoice.name).queryByRole('button', { name: /play/i })).not.toBeInTheDocument();
+  });
+
+  it("M2.11.2: should play the selected voice's stored sample when play button clicked", async () => {
     const user = userEvent.setup();
-    const playSpy = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    const playedAddresses: string[] = [];
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockReturnValue(undefined);
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (this: HTMLMediaElement) {
+      playedAddresses.push(this.src);
+      return Promise.resolve();
+    });
     
     renderWithProviders(<VoiceLibrary />);
     
-    const playButtons = await screen.findAllByRole('button', { name: /play/i });
-    expect(playSpy).not.toHaveBeenCalled();
+    await screen.findByText(fixtures.mockVoice1.name);
+    expect(playedAddresses).toEqual([]);
     
-    await user.click(playButtons[0]);
+    await user.click(voiceCard(fixtures.mockVoice1.name).getByRole('button', { name: /play/i }));
+    await user.click(voiceCard(fixtures.mockVoice2.name).getByRole('button', { name: /play/i }));
     
-    expect(playSpy).toHaveBeenCalledTimes(1);
+    expect(playedAddresses).toEqual([
+      'http://localhost:8002/voices/voice-1/sample',
+      'http://localhost:8002/voices/voice-2/sample',
+    ]);
+  });
+
+  it('PM-6.1: should say when a sample cannot be played, until play is pressed again', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockReturnValue(undefined);
+    vi.spyOn(HTMLMediaElement.prototype, 'play')
+      .mockRejectedValueOnce(new DOMException('No supported source was found', 'NotSupportedError'))
+      .mockResolvedValue(undefined);
+    
+    renderWithProviders(<VoiceLibrary />);
+    
+    await screen.findByText(fixtures.mockVoice1.name);
+    const card = voiceCard(fixtures.mockVoice1.name);
+    await user.click(card.getByRole('button', { name: /play/i }));
+    
+    expect(await card.findByRole('alert')).toHaveTextContent('This sample could not be played.');
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    
+    await user.click(card.getByRole('button', { name: /play/i }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('PM-6.2: should not report a sample that was interrupted by playing another voice', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let interruptFirst = () => {};
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockReturnValue(undefined);
+    vi.spyOn(HTMLMediaElement.prototype, 'play')
+      .mockImplementationOnce(() => new Promise((_resolve, reject) => {
+        // A browser rejects play() this way when another sample replaces this one
+        interruptFirst = () => reject(new DOMException('Interrupted by pause()', 'AbortError'));
+      }))
+      .mockRejectedValueOnce(new DOMException('No supported source was found', 'NotSupportedError'));
+    
+    renderWithProviders(<VoiceLibrary />);
+    
+    await screen.findByText(fixtures.mockVoice1.name);
+    await user.click(voiceCard(fixtures.mockVoice1.name).getByRole('button', { name: /play/i }));
+    await user.click(voiceCard(fixtures.mockVoice2.name).getByRole('button', { name: /play/i }));
+    
+    expect(await voiceCard(fixtures.mockVoice2.name).findByRole('alert')).toBeInTheDocument();
+    
+    // The interruption arrives last, so reporting it would move the message to the first voice
+    await act(async () => interruptFirst());
+    expect(voiceCard(fixtures.mockVoice2.name).getByRole('alert')).toBeInTheDocument();
+    expect(voiceCard(fixtures.mockVoice1.name).queryByRole('alert')).not.toBeInTheDocument();
   });
 });
 

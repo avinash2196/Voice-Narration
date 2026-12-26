@@ -6,6 +6,7 @@ import type { Voice } from '@/types/voice';
 
 export function VoiceLibrary() {
   const [isLoading, setIsLoading] = useState(false);
+  const [unplayableVoiceId, setUnplayableVoiceId] = useState<string | null>(null);
   const auth = useAuth();
   const { state: voiceState, dispatch: voiceDispatch } = useVoice();
   const playingVoiceRef = useRef<HTMLAudioElement | null>(null);
@@ -62,12 +63,16 @@ export function VoiceLibrary() {
     if (playingVoiceRef.current) {
       playingVoiceRef.current.pause();
     }
+    setUnplayableVoiceId(null);
 
-    const audio = new Audio(`data:audio/mp3;base64,SUQzBAAAAAAAI1NTVQAAAAAPAAADTmFtZQBUZXN0IEF1ZGlv`);
-    audio.play().catch(() => {
-      /* Silent fail for test environment */
-    });
+    const audio = new Audio(VoiceAPI.getSampleUrl(voiceId));
     playingVoiceRef.current = audio;
+    audio.play().catch((error) => {
+      // Starting another sample interrupts this one, which is not a failure
+      if (playingVoiceRef.current !== audio) return;
+      console.error('Failed to play voice sample:', error);
+      setUnplayableVoiceId(voiceId);
+    });
   };
 
   const sortedVoices = [...voiceState.voices].sort(
@@ -104,13 +109,21 @@ export function VoiceLibrary() {
                 </div>
               </div>
 
+              {unplayableVoiceId === voice.id && (
+                <p role="alert" className="text-sm text-red-600">
+                  This sample could not be played.
+                </p>
+              )}
+
               <div className="mt-3 flex gap-2">
-                <button
-                  onClick={() => handlePlay(voice.id)}
-                  className="flex-1 px-3 py-1 bg-blue-500 text-white text-sm rounded"
-                >
-                  Play
-                </button>
+                {!isSystemVoice && (
+                  <button
+                    onClick={() => handlePlay(voice.id)}
+                    className="flex-1 px-3 py-1 bg-blue-500 text-white text-sm rounded"
+                  >
+                    Play
+                  </button>
+                )}
                 <button
                   onClick={() => handleRename(voice)}
                   className="flex-1 px-3 py-1 bg-yellow-500 text-white text-sm rounded"

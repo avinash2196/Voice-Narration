@@ -337,8 +337,8 @@ Not proven, with the gap accepted in the requirements (Q8, Q10): a live PostgreS
 | PM-3 Startup GREEN | Completed on 2026-12-25 | See [PM-3 evidence](#pm-3-evidence). The 5 new tests pass; backend suite 105 passed, 17 skipped. Committed as bc15560. |
 | PM-4 Page content RED | Completed on 2026-12-25 | See [PM-4 evidence](#pm-4-evidence). Valid RED: the 19 new test cases fail for the approved reasons; the other 325 frontend tests pass. Committed as 909ecdb. |
 | PM-5 Page content GREEN | Completed on 2026-12-26 | See [PM-5 evidence](#pm-5-evidence). The 19 PM-4 cases pass; frontend suite 344 passed, 0 failed, 0 skipped; type-check passes. Committed as 909ecdb. |
-| PM-6 Play RED | Pending | |
-| PM-7 Play GREEN | Pending | |
+| PM-6 Play RED | Completed on 2026-12-26 | See [PM-6 evidence](#pm-6-evidence). Valid RED: the 4 new or updated tests fail for the approved reasons; the other 342 frontend tests pass. |
+| PM-7 Play GREEN | Completed on 2026-12-26 | See [PM-7 evidence](#pm-7-evidence). The 4 PM-6 tests pass; frontend suite 346 passed, 0 failed; type-check passes. In a real browser an uploaded WAV plays. |
 | PM-8 Lint | Pending | |
 | PM-9 Documents and license | Pending | |
 
@@ -490,6 +490,77 @@ Run on 2026-12-26 on this machine, on `e40c7c6` plus the uncommitted PM-4 change
 In total: 344 passed, 0 failed, 0 skipped, in one run. The slowest file took 24 seconds. The 19 cases that failed in PM-4 now pass in full, including the later checks of PM-4.1, PM-4.2, PM-4.8 and PM-4.13. The test files have the same content as before this milestone.
 
 **Deviations:** the logs went to the session's own temporary folder instead of one made with `mktemp -d`. The test and type-check commands are the planned ones.
+
+**Cleanup:** no test process started by this run is still running.
+
+### PM-6 evidence
+
+Run on 2026-12-26 on this machine, on `21bcb4e` plus the RED diff in `005_Implementation_Plan_PM-6_PM-7.md`. Logs are `pm6-red-*.log` in the session's temporary folder.
+
+| Command | Result |
+| --- | --- |
+| `git status --short`, before any change | Only `docs/.ai/public-readiness-fixes/` |
+| `git apply --check pm6-red.diff`, then `git apply pm6-red.diff` | Applied. `git diff` of `voice.spec.tsx` is identical to the diff in the Implementation Plan. |
+| `npx vitest --run tests/voice.spec.tsx -t "M2\.[1-7]:"` | `Tests 43 passed, 29 skipped (72)` |
+| `npx vitest --run tests/voice.spec.tsx -t "M2\.(9\|1[0-9]):"` | `Tests 4 failed, 25 passed, 43 skipped (72)` |
+| `npx vitest --run tests/page-content.spec.tsx` | `Tests 19 passed (19)` |
+| `npx vitest --run tests/tts.spec.tsx` | `Tests 83 passed (83)` |
+| `npx vitest --run tests/tts-provider-choice.spec.tsx` | `Tests 19 passed (19)` |
+| `npx vitest --run tests/auth.spec.tsx` | `Tests 73 passed (73)` |
+| `npx vitest --run tests/auth-api.spec.tsx` | `Tests 80 passed (80)` |
+| `npm run type-check` | Exit code 0 |
+| `ls frontend/tests/*.spec.tsx` | The six files above, so they are the full suite |
+| `git status --short`, after the tests | Only `frontend/tests/voice.spec.tsx` and `docs/.ai/public-readiness-fixes/` |
+
+In total: 4 failed, 342 passed, as expected, in 29 seconds. The skipped counts come only from the `-t` filter: each half of `voice.spec.tsx` skips the tests the other half runs. The 4 failures are the 4 new or updated tests:
+
+| Test | Failure |
+| --- | --- |
+| M2.11.1 | The Google voice has a Play button. The check that every uploaded voice has one passed first. |
+| M2.11.2 | The built-in `data:audio/mp3` clip was played twice, instead of the two voices' sample addresses |
+| PM-6.1 | `Unable to find role="alert"` on the voice's card after its sample failed to play |
+| PM-6.2 | `Unable to find role="alert"` on the second voice's card after its sample failed to play |
+
+PM-6.1 and PM-6.2 stop at their first failing check, so their later checks have not run yet. PM-7 must satisfy all of them.
+
+**Deviations:** none.
+
+**Cleanup:** no test process started by this run is still running.
+
+### PM-7 evidence
+
+Run on 2026-12-26 on this machine, on `21bcb4e` plus the uncommitted PM-6 change and the GREEN diff in `005_Implementation_Plan_PM-6_PM-7.md`. Logs are `pm7-green-*.log` in the session's temporary folder.
+
+| Command | Result |
+| --- | --- |
+| `git status --short`, before any change | Only `frontend/tests/voice.spec.tsx` and `docs/.ai/public-readiness-fixes/` |
+| `git apply --check pm7-green.diff`, then `git apply pm7-green.diff` | Applied. `git diff` of `frontend/src` is identical to the diff in the Implementation Plan. |
+| `npx vitest --run tests/voice.spec.tsx -t "M2\.[1-7]:"` | `Tests 43 passed, 29 skipped (72)` |
+| `npx vitest --run tests/voice.spec.tsx -t "M2\.(9\|1[0-9]):"` | `Tests 29 passed, 43 skipped (72)` |
+| `npx vitest --run tests/page-content.spec.tsx` | `Tests 19 passed (19)` |
+| `npx vitest --run tests/tts.spec.tsx` | `Tests 83 passed (83)` |
+| `npx vitest --run tests/tts-provider-choice.spec.tsx` | `Tests 19 passed (19)` |
+| `npx vitest --run tests/auth.spec.tsx` | `Tests 73 passed (73)` |
+| `npx vitest --run tests/auth-api.spec.tsx` | `Tests 80 passed (80)` |
+| `npm run type-check` | Exit code 0 |
+| `npx vitest --run tests/voice.spec.tsx -t "M2\.11:" --reporter=verbose` | `Tests 4 passed, 68 skipped (72)`: M2.11.1, M2.11.2, PM-6.1 and PM-6.2 |
+| `ls frontend/tests/*.spec.tsx` | The six files above, so they are the full suite |
+| `git status --short`, after the tests | Only `VoiceLibrary.tsx`, `voiceApi.ts`, `voice.spec.tsx` and `docs/.ai/public-readiness-fixes/` |
+
+In total: 346 passed, 0 failed, as expected, in 30 seconds. The skipped counts come only from the `-t` filter. The 4 tests that failed in PM-6 now pass in full, including the later checks of PM-6.1 and PM-6.2. `voice.spec.tsx` is unchanged since PM-6.
+
+**Real browser run**, done by the main session on 2026-12-26 in the Claude desktop app's built-in browser. Both services ran from a scratch clone with SQLite and the mock provider, and the frontend from this worktree.
+
+| Check | Result |
+| --- | --- |
+| Upload of a 3-second WAV to the local voice service | `201` |
+| Play buttons in the voice library | The uploaded voice has one. The five Google voices have none. |
+| Play pressed with a real click | The player loaded `/voices/<id>/sample` and played it to the end: `duration` 3, `currentTime` 3, `ended` true, `error` null, not muted. Service log: `200`. |
+| Play pressed after the voice was deleted on the service | "This sample could not be played." on that voice's card only. Service log: `404`. |
+
+The browser's player reported the playback; nobody listened to the sound. Google voices still show "NaN MB" and "Invalid Date", which is out of scope here.
+
+**Deviations:** one extra command, the `M2\.11:` run, to show the four tests by name. The planned log does not list passing tests.
 
 **Cleanup:** no test process started by this run is still running.
 

@@ -49,6 +49,10 @@ export class VoiceAPI {
     return response.json();
   }
 
+  static getSampleUrl(id: string): string {
+    return `${API_CONFIG.VOICE_SERVICE}/voices/${id}/sample`;
+  }
+
   static async deleteVoice(id: string, authToken: string): Promise<void> {
     const response = await fetch(`${API_CONFIG.VOICE_SERVICE}/voices/${id}`, {
       method: 'DELETE',
