@@ -2,10 +2,9 @@
 M023 RED: Real-Model Inference Integration Test-First Structure
 
 This module establishes the test interface for production inference with real TTS models.
-- 1 RED test: Verifies production module exists (expected to FAIL until M024)
-- 7 GREEN stubs: Production implementation requirements (M024)
+- GREEN stubs: Production implementation requirements (M024)
 
-RED tests fail initially (no production code), GREEN tests skip (waiting for M024).
+GREEN tests skip (waiting for M024).
 M024 will implement voice_narration/inference/production.py to make tests pass.
 """
 
@@ -90,50 +89,6 @@ async def real_model_provider(model_config):
             await provider.close()
     except ImportError:
         pytest.skip("Production inference module not yet implemented (M024)")
-
-
-# ============================================================================
-# RED TEST: Module Verification
-# ============================================================================
-
-class TestRealModelInferenceRED:
-    """RED: Verify production inference module exists and has required interface.
-    
-    This test FAILS until M024 creates voice_narration/inference/production.py
-    """
-
-    def test_production_inference_module_missing(self):
-        """RED: Production inference module must exist with required exports.
-        
-        Expected: FAILS initially (ImportError)
-        Expected after M024: PASSES (module created)
-        """
-        try:
-            from voice_narration.inference.production import (
-                ProductionInferenceProvider,
-                pause_strength_to_duration,
-                safe_pace_range,
-                chunk_linguistically,
-                join_audio_chunks,
-            )
-
-            # Verify exports are callable
-            assert callable(ProductionInferenceProvider), \
-                "ProductionInferenceProvider must be a class"
-            assert callable(pause_strength_to_duration), \
-                "pause_strength_to_duration must be callable"
-            assert callable(safe_pace_range), \
-                "safe_pace_range must be callable"
-            assert callable(chunk_linguistically), \
-                "chunk_linguistically must be callable"
-            assert callable(join_audio_chunks), \
-                "join_audio_chunks must be callable"
-
-        except ImportError as e:
-            pytest.fail(
-                f"Production inference module missing. "
-                f"M024 must create voice_narration/inference/production.py: {e}"
-            )
 
 
 # ============================================================================

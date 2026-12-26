@@ -246,15 +246,17 @@ describe('M3.3: Provider Selection', () => {
     await waitFor(() => {
       expect(screen.getByTestId('provider-selector-container')).toBeInTheDocument();
     });
-    expect(screen.getByText('Google Text-to-Speech')).toBeInTheDocument();
-    expect(screen.getByText('ElevenLabs')).toBeInTheDocument();
-    expect(screen.getByText('Azure Speech Services')).toBeInTheDocument();
+    expect(screen.getByText('Google Cloud Text-to-Speech')).toBeInTheDocument();
+    expect(screen.getByText('Chatterbox voice cloning')).toBeInTheDocument();
+    // The service also lists azure and mock, which a generation cannot name
+    expect(screen.getAllByRole('radio')).toHaveLength(2);
   });
 
   it('M3.3.2: should show provider name for each option', async () => {
     renderWithProvider(<ProviderSelector />);
     await waitFor(() => {
-      expect(screen.getByText('Google Text-to-Speech')).toBeInTheDocument();
+      expect(screen.getByText('Google Cloud Text-to-Speech')).toBeInTheDocument();
+      expect(screen.getByText('Chatterbox voice cloning')).toBeInTheDocument();
     });
     // No provider shows a "Max 5000 chars/request" label (COA-17)
     expect(screen.queryAllByText(/Max \d+ chars\/request/)).toHaveLength(0);
@@ -269,9 +271,11 @@ describe('M3.3: Provider Selection', () => {
       expect(googleRadio).toBeInTheDocument();
     });
     
-    const elevenlabsRadio = screen.getByTestId('provider-radio-elevenlabs');
-    await user.click(elevenlabsRadio);
-    expect(elevenlabsRadio).toBeChecked();
+    await user.click(screen.getByTestId('provider-radio-chatterbox'));
+    // The selector reloads the provider list after a choice, so look the option up again
+    await waitFor(() => {
+      expect(screen.getByTestId('provider-radio-chatterbox')).toBeChecked();
+    });
   });
 
   it('M3.3.4: should disable unavailable providers', async () => {
@@ -895,9 +899,11 @@ describe('M3.11: State Management', () => {
     });
     
     // Select provider
-    const elevenlabsRadio = screen.getByTestId('provider-radio-elevenlabs');
-    await user.click(elevenlabsRadio);
-    expect(elevenlabsRadio).toBeChecked();
+    await user.click(screen.getByTestId('provider-radio-chatterbox'));
+    // The selector reloads the provider list after a choice, so look the option up again
+    await waitFor(() => {
+      expect(screen.getByTestId('provider-radio-chatterbox')).toBeChecked();
+    });
   });
 
   it('M3.11.3: should persist generation history in context', async () => {

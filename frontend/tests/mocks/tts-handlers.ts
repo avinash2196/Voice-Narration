@@ -6,6 +6,7 @@ import { rest } from 'msw';
 import { errorResponses, mockGeneration1, mockGenerationHistory, mockRateLimit } from '../fixtures/tts';
 
 const TTS_API_BASE_URL = 'http://localhost:8003';
+const VOICE_API_BASE_URL = 'http://localhost:8002';
 
 // ============================================================================
 // TTS SERVICE HANDLERS (Port 8003)
@@ -150,13 +151,27 @@ export const ttsHandlers = [
   }),
 
   // ========================================================================
-  // GET /generations - Get generation history
+  // GET /inference/generations - Generation history
+  // (API-Contract.md, Inference Generation History)
   // ========================================================================
-  rest.get(`${TTS_API_BASE_URL}/generations`, (req, res, ctx) => {
-    const page = Number(req.url.searchParams.get('page')) || 1;
-    const limit = Number(req.url.searchParams.get('limit')) || 10;
+  rest.get(`${TTS_API_BASE_URL}/inference/generations`, (req, res, ctx) => {
+    const skip = Number(req.url.searchParams.get('skip')) || 0;
+    const limit = Number(req.url.searchParams.get('limit')) || 20;
+    const entries = mockGenerationHistory.data.map((generation) => ({
+      job_id: generation.id,
+      text: generation.text,
+      voice_id: generation.voiceId,
+      duration_seconds: generation.audioDuration,
+      file_path: `./audio_storage/generations/${generation.id}.wav`,
+      format: 'wav',
+      status: 'complete',
+      created_at: generation.createdAt,
+    }));
 
-    return res(ctx.status(200), ctx.json(mockGenerationHistory));
+    return res(
+      ctx.status(200),
+      ctx.json({ items: entries.slice(skip, skip + limit), total: entries.length, skip, limit })
+    );
   }),
 
   // ========================================================================
@@ -177,63 +192,77 @@ export const ttsHandlers = [
   }),
 
   // ========================================================================
-  // GET /providers - Get available providers
+  // GET /inference/backends - Provider list
+  // (API-Contract.md, Inference Provider List)
   // ========================================================================
-  rest.get(`${TTS_API_BASE_URL}/providers`, (req, res, ctx) => {
+  rest.get(`${TTS_API_BASE_URL}/inference/backends`, (_req, res, ctx) => {
     return res(
       ctx.status(200),
-      ctx.json([
-        {
-          id: 'google',
-          name: 'Google Text-to-Speech',
-          available: true,
-          maxCharsPerRequest: 5000,
-        },
-        {
-          id: 'elevenlabs',
-          name: 'ElevenLabs',
-          available: true,
-          maxCharsPerRequest: 3000,
-        },
-        {
-          id: 'azure',
-          name: 'Azure Speech Services',
-          available: true,
-          maxCharsPerRequest: 5000,
-        },
-      ])
+      ctx.json({
+        backends: [
+          {
+            name: 'azure',
+            provider_class: 'AzureSpeechProvider',
+            description: 'Azure Cognitive Services Speech (requires AZURE_SPEECH_KEY + AZURE_SPEECH_REGION)',
+          },
+          {
+            name: 'chatterbox',
+            provider_class: 'ChatterboxClient',
+            description: 'Chatterbox voice cloning (deployed Cloud Run service)',
+          },
+          {
+            name: 'google',
+            provider_class: 'GoogleTextToSpeechProvider',
+            description: 'Google Cloud Text-to-Speech (requires GOOGLE_APPLICATION_CREDENTIALS)',
+          },
+          {
+            name: 'mock',
+            provider_class: 'MockInferenceProvider',
+            description: 'Deterministic mock for testing (no external deps)',
+          },
+        ],
+      })
     );
   }),
 
   // ========================================================================
-  // GET /voices - Get voices approved for TTS
+  // GET /voices/approved - Voices the TTS page offers, from the voice service
+  // (API-Contract.md, Approved Voice List)
   // ========================================================================
-  rest.get(`${TTS_API_BASE_URL}/voices`, (req, res, ctx) => {
+  rest.get(`${VOICE_API_BASE_URL}/voices/approved`, (_req, res, ctx) => {
     return res(
       ctx.status(200),
-      ctx.json([
-        {
-          id: 'voice-1',
-          name: 'Alex - Male',
-          language: 'en-US',
-          provider: 'google',
-          status: 'approved',
-        },
-        {
-          id: 'voice-2',
-          name: 'Samantha - Female',
-          language: 'en-US',
-          provider: 'elevenlabs',
-          status: 'approved',
-        },
-        {
-          id: 'voice-3',
-          name: 'Morgan - Neutral',
-          language: 'en-US',
-          provider: 'azure',
-          status: 'approved',
-        },
-      ])
+      ctx.json({
+        data: [
+          {
+            id: 'voice-1',
+            name: 'Alex - Male',
+            provider: 'google',
+            language: 'en-US',
+            gender: 'Male',
+            approvalScore: 100,
+            status: 'approved',
+          },
+          {
+            id: 'voice-2',
+            name: 'Samantha - Female',
+            provider: 'google',
+            language: 'en-US',
+            gender: 'Female',
+            approvalScore: 100,
+            status: 'approved',
+          },
+          {
+            id: 'voice-3',
+            name: 'Morgan - Neutral',
+            provider: 'google',
+            language: 'en-US',
+            gender: 'Neutral',
+            approvalScore: 100,
+            status: 'approved',
+          },
+        ],
+      })
     );
   }),
 ];
