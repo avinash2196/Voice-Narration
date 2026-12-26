@@ -79,7 +79,7 @@ export function VoiceSelector() {
   if (voices.length === 0) {
     return (
       <div className="text-sm text-gray-500" data-testid="voice-selector-empty">
-        No approved voices available
+        No voices available
       </div>
     );
   }

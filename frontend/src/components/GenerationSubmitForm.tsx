@@ -15,7 +15,6 @@ export function GenerationSubmitForm() {
     selectedVoice,
     selectedProvider,
     selectedLanguage,
-    rateLimit,
     dispatch,
   } = useTTS();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -23,8 +22,7 @@ export function GenerationSubmitForm() {
   const canSubmit =
     generationText.trim().length > 0 &&
     selectedVoice &&
-    selectedProvider &&
-    (!rateLimit || rateLimit.remaining > 0);
+    selectedProvider;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -80,11 +78,6 @@ export function GenerationSubmitForm() {
     }
   };
 
-  const rateLimitPercentage = rateLimit
-    ? Math.round((rateLimit.used / rateLimit.totalLimit) * 100)
-    : 0;
-  const rateLimitExceeded = rateLimit && rateLimit.remaining <= 0;
-
   return (
     <form onSubmit={handleSubmit} className="space-y-4" data-testid="generation-form">
       <TextToSpeechInput />
@@ -94,44 +87,6 @@ export function GenerationSubmitForm() {
       <ProviderSelector />
 
       {selectedProvider === 'chatterbox' && <LanguageSelector />}
-
-      {/* Rate Limit Display */}
-      {rateLimit && (
-        <div
-          className={`p-3 rounded-lg ${
-            rateLimitExceeded
-              ? 'bg-red-50 border border-red-200'
-              : rateLimitPercentage > 90
-              ? 'bg-yellow-50 border border-yellow-200'
-              : 'bg-blue-50 border border-blue-200'
-          }`}
-          data-testid="rate-limit-info"
-        >
-          <div className="flex justify-between items-center mb-1">
-            <span className="text-sm font-medium text-gray-900">Rate Limit</span>
-            <span className="text-sm font-semibold text-gray-900">
-              {rateLimit.used} / {rateLimit.totalLimit}
-            </span>
-          </div>
-          <div className="w-full bg-gray-200 rounded-full h-2">
-            <div
-              className={`h-2 rounded-full transition-all ${
-                rateLimitExceeded
-                  ? 'bg-red-600'
-                  : rateLimitPercentage > 90
-                  ? 'bg-yellow-600'
-                  : 'bg-green-600'
-              }`}
-              style={{ width: `${Math.min(rateLimitPercentage, 100)}%` }}
-            />
-          </div>
-          {rateLimitPercentage > 90 && (
-            <p className="text-xs text-red-600 mt-1">
-              {rateLimitExceeded ? '❌ Quota exceeded' : '⚠️ Approaching quota limit'}
-            </p>
-          )}
-        </div>
-      )}
 
       <button
         type="submit"

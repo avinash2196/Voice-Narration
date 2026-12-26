@@ -18,17 +18,8 @@ export function VoiceUpload({ onUploadStart, onUploadComplete }: VoiceUploadProp
   const [startTime, setStartTime] = useState<number | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   
-  // M2.8: Polling state
-  const [isPolling, setIsPolling] = useState(false);
-  const [evaluationStatus, setEvaluationStatus] = useState<string | null>(null);
-  const [evaluationProgress, setEvaluationProgress] = useState(0);
-  const [pollError, setPollError] = useState<string | null>(null);
-  const [pollAttemptCount, setPollAttemptCount] = useState(0);
-  const [pollingVoiceId, setPollingVoiceId] = useState<string | null>(null);
-  
   const fileInputRef = useRef<HTMLInputElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
-  const pollingIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const auth = useAuth();
   const { dispatch: voiceDispatch } = useVoice();
 
@@ -71,29 +62,12 @@ export function VoiceUpload({ onUploadStart, onUploadComplete }: VoiceUploadProp
     }
   }, [uploadProgress, isUploading, startTime, selectedFile]);
 
-  // Cleanup polling interval on unmount
-  useEffect(() => {
-    return () => {
-      if (pollingIntervalRef.current) {
-        clearInterval(pollingIntervalRef.current);
-      }
-    };
-  }, []);
-
   const formatFileSize = (bytes: number) => {
     if (bytes === 0) return '0 Bytes';
     const k = 1024;
     const sizes = ['Bytes', 'KB', 'MB', 'GB'];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + ' ' + sizes[i];
-  };
-
-  const estimateDuration = (bytes: number) => {
-    // Rough estimate: 128 kbps MP3 = 128,000 bits per second = 16,000 bytes per second
-    const estimatedSeconds = Math.round(bytes / 16000);
-    const minutes = Math.floor(estimatedSeconds / 60);
-    const seconds = estimatedSeconds % 60;
-    return `${minutes}:${seconds.toString().padStart(2, '0')}`;
   };
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -137,111 +111,6 @@ export function VoiceUpload({ onUploadStart, onUploadComplete }: VoiceUploadProp
     }
   };
 
-  // M2.8: Start evaluation polling after upload
-  const startEvaluationPolling = (voiceId: string | null) => {
-    if (!voiceId) {
-      setPollError('Voice id is required for evaluation polling');
-      setError('Voice id is required for evaluation polling');
-      return;
-    }
-
-    const authToken = auth.token;
-    if (!authToken) {
-      setPollError('Authentication required to poll evaluation');
-      setError('Authentication required to poll evaluation');
-      return;
-    }
-
-    setIsPolling(true);
-    setPollingVoiceId(voiceId);
-    setPollAttemptCount(0);
-    setPollError(null);
-
-    let attemptCount = 0;
-
-    // Immediate poll - start it but don't block on it
-    VoiceAPI.pollEvaluation(voiceId, authToken)
-      .then((result) => {
-        // M2.8.5: Show evaluating status
-        setEvaluationStatus(result.status);
-        
-        // M2.8.6: Show progress indicator
-        if (result.progress !== undefined) {
-          setEvaluationProgress(result.progress);
-        }
-
-        // M2.8.3: Stop polling when status is ready
-        if (result.status !== 'ready') {
-          // Only start interval if not ready after first poll
-          // M2.8.2: Setup polling interval (async to ensure it fires after microtasks)
-          Promise.resolve().then(() => {
-            const pollInterval = setInterval(async () => {
-              try {
-                attemptCount++;
-                setPollAttemptCount(attemptCount);
-                
-                // M2.8.4: Timeout after 300 attempts
-                if (attemptCount > 300) {
-                  setError('Evaluation timeout: took too long to evaluate voice quality');
-                  setIsPolling(false);
-                  clearInterval(pollInterval);
-                  pollingIntervalRef.current = null;
-                  return;
-                }
-
-                const result = await VoiceAPI.pollEvaluation(voiceId, authToken);
-                
-                setEvaluationStatus(result.status);
-                if (result.progress !== undefined) {
-                  setEvaluationProgress(result.progress);
-                }
-
-                // M2.8.3: Stop polling when status is ready
-                if (result.status === 'ready') {
-                  setIsPolling(false);
-                  clearInterval(pollInterval);
-                  pollingIntervalRef.current = null;
-                }
-              } catch (err) {
-                // M2.8.7: Handle polling errors
-                const errorMsg = err instanceof Error ? err.message : 'Evaluation failed';
-                setPollError(errorMsg);
-                setError(errorMsg);
-                setIsPolling(false);
-                clearInterval(pollInterval);
-                pollingIntervalRef.current = null;
-              }
-            }, 2000);
-            
-            pollingIntervalRef.current = pollInterval;
-          });
-        } else {
-          setIsPolling(false);
-        }
-      })
-      .catch((err) => {
-        // M2.8.7: Handle polling errors
-        const errorMsg = err instanceof Error ? err.message : 'Evaluation failed';
-        setPollError(errorMsg);
-        setError(errorMsg);
-        setIsPolling(false);
-      });
-  };
-
-  // M2.8.8: Cancel polling
-  const handleCancelPolling = () => {
-    if (pollingIntervalRef.current) {
-      clearInterval(pollingIntervalRef.current);
-      pollingIntervalRef.current = null;
-    }
-    setIsPolling(false);
-    setEvaluationStatus(null);
-    setEvaluationProgress(0);
-    setPollError(null);
-    setPollAttemptCount(0);
-    setPollingVoiceId(null);
-  };
-
   const handleUpload = async () => {
     if (!selectedFile) {
       setError('Please select a file');
@@ -282,9 +151,6 @@ export function VoiceUpload({ onUploadStart, onUploadComplete }: VoiceUploadProp
       voiceDispatch({ type: 'ADD_VOICE', payload: voice });
       onUploadComplete?.(voice.id);
 
-      // M2.8: Start polling evaluation after successful upload
-      startEvaluationPolling(voice.id);
-
       // Now reset upload state
       setIsUploading(false);
       setStartTime(null);
@@ -305,7 +171,7 @@ export function VoiceUpload({ onUploadStart, onUploadComplete }: VoiceUploadProp
     if (error.includes('401')) return 'Unauthorized: please log in again';
     if (error.includes('413')) return 'File too large: maximum 100 MB allowed';
     if (error.includes('429')) return 'Rate limit: too many requests, please try later';
-    if (error.includes('500')) return 'Server error: evaluation service temporarily unavailable';
+    if (error.includes('500')) return 'Server error: the voice could not be uploaded, please try again';
     if (error.includes('Network') || error.includes('offline') || error.includes('Failed to fetch')) return 'Network error: connection failed';
     return error;
   };
@@ -370,7 +236,6 @@ export function VoiceUpload({ onUploadStart, onUploadComplete }: VoiceUploadProp
           <div className="mb-4 p-3 bg-gray-100 rounded">
             <p className="font-semibold">{selectedFile.name}</p>
             <p className="text-sm text-gray-600">Size: {formatFileSize(selectedFile.size)}</p>
-            <p className="text-sm text-gray-600">Duration: {estimateDuration(selectedFile.size)}</p>
             <div className="mt-2">
               <audio 
                 data-testid="audio-preview"
@@ -406,49 +271,23 @@ export function VoiceUpload({ onUploadStart, onUploadComplete }: VoiceUploadProp
           </div>
         )}
 
-        {isPolling && (
-          <div className="mb-4">
-            <p className="text-sm font-semibold text-blue-600 mb-2">Evaluating...</p>
-            {evaluationProgress > 0 && (
-              <div 
-                className="w-full bg-gray-200 rounded h-2"
-                role="progressbar"
-                aria-valuenow={evaluationProgress}
-                aria-valuemin={0}
-                aria-valuemax={100}
-              >
-                <div
-                  className="bg-blue-500 h-2 rounded transition-all"
-                  style={{ width: `${evaluationProgress}%` }}
-                />
-              </div>
-            )}
-          </div>
-        )}
-
-        {pollError && (
-          <div className="mb-4 p-3 bg-red-100 border border-red-400 rounded">
-            <p className="text-red-700">{pollError}</p>
-          </div>
-        )}
-
         <div className="flex gap-2">
           <button
             onClick={handleUpload}
-            disabled={!selectedFile || isUploading || isPolling}
+            disabled={!selectedFile || isUploading}
             className="flex-1 px-4 py-2 bg-green-500 text-white rounded disabled:bg-gray-300"
           >
             {isUploading ? 'In Progress...' : 'Upload'}
           </button>
-          {(isUploading || isPolling) && (
+          {isUploading && (
             <button
-              onClick={isPolling ? handleCancelPolling : handleCancel}
+              onClick={handleCancel}
               className="px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600"
             >
               Cancel
             </button>
           )}
-          {!isUploading && !isPolling && (
+          {!isUploading && (
             <button
               onClick={handleClearFile}
               disabled={!selectedFile}

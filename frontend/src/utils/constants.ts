@@ -36,8 +36,6 @@ export const JOBS_API_BASE_URL =
   import.meta.env.VITE_JOBS_API_URL || 'http://localhost:9000';
 export const INFERENCE_API_BASE_URL =
   import.meta.env.VITE_INFERENCE_API_URL || 'http://localhost:9000';
-export const EVALUATION_API_BASE_URL =
-  import.meta.env.VITE_EVALUATION_API_URL || 'http://localhost:9000';
 
 // Storage Keys
 export const STORAGE_KEY_AUTH_TOKEN = 'auth_token';

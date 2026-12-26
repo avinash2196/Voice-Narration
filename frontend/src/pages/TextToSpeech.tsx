@@ -7,29 +7,11 @@ import { GenerationProgress } from '@/components/GenerationProgress';
 import { GenerationErrorDisplay } from '@/components/GenerationErrorDisplay';
 import { AudioPlayer } from '@/components/AudioPlayer';
 import { GenerationHistory } from '@/components/GenerationHistory';
-import { RateLimitDisplay } from '@/components/RateLimitDisplay';
-import { QualityMetrics } from '@/components/QualityMetrics';
 
 export function TextToSpeech() {
   const auth = useAuth();
-  const { selectedProvider, currentGeneration, dispatch } = useTTS();
+  const { currentGeneration } = useTTS();
   const [audioUrl, setAudioUrl] = React.useState<string>();
-
-  // Fetch rate limit on mount and when provider changes
-  useEffect(() => {
-    const fetchRateLimit = async () => {
-      if (!auth.token || !selectedProvider) return;
-
-      try {
-        const limit = await ttsApi.getRateLimit(selectedProvider, auth.token);
-        dispatch({ type: 'SET_RATE_LIMIT', payload: limit });
-      } catch (error) {
-        console.error('Failed to fetch rate limit:', error);
-      }
-    };
-
-    fetchRateLimit();
-  }, [auth.token, selectedProvider, dispatch]);
 
   // Load audio when generation is ready
   useEffect(() => {
@@ -70,11 +52,6 @@ export function TextToSpeech() {
             <GenerationSubmitForm />
           </div>
 
-          {/* Rate Limit Display */}
-          {selectedProvider && (
-            <RateLimitDisplay provider={selectedProvider} />
-          )}
-
           {/* Generation Progress */}
           {currentGeneration && (
             <GenerationProgress />
@@ -83,11 +60,6 @@ export function TextToSpeech() {
           {/* Audio Player */}
           {currentGeneration && audioUrl && (
             <AudioPlayer generation={currentGeneration} audioUrl={audioUrl} />
-          )}
-
-          {/* Quality Metrics */}
-          {currentGeneration && (
-            <QualityMetrics generation={currentGeneration} />
           )}
 
           {/* Generation History */}

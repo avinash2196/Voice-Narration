@@ -16,7 +16,6 @@ const initialState: TTSState = {
   currentGeneration: null,
   generationHistory: [],
   error: null,
-  rateLimit: null,
   isLoadingHistory: false,
 };
 
@@ -82,12 +81,6 @@ function ttsReducer(state: TTSState, action: TTSAction): TTSState {
 
     case 'CLEAR_ERROR':
       return { ...state, error: null };
-
-    case 'SET_RATE_LIMIT':
-      return { ...state, rateLimit: action.payload };
-
-    case 'UPDATE_RATE_LIMIT':
-      return { ...state, rateLimit: action.payload };
 
     default:
       return state;

@@ -1,5 +1,5 @@
 // ============================================================================
-// M3-GREEN TESTS: TTS Generation & Voice Synthesis (94 tests)
+// M3-GREEN TESTS: TTS Generation & Voice Synthesis (83 tests)
 // ============================================================================
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -19,8 +19,6 @@ import { ProviderSelector } from '../src/components/ProviderSelector';
 import { GenerationSubmitForm } from '../src/components/GenerationSubmitForm';
 import { AudioPlayer } from '../src/components/AudioPlayer';
 import { GenerationHistory } from '../src/components/GenerationHistory';
-import { RateLimitDisplay } from '../src/components/RateLimitDisplay';
-import { QualityMetrics } from '../src/components/QualityMetrics';
 import { TTSProvider } from '../src/context/TTSContext';
 import { AuthProvider, AuthContext } from '../src/context/AuthContext';
 
@@ -629,49 +627,10 @@ describe('M3.7: Generation History', () => {
 });
 
 // ============================================================================
-// M3.8: RATE LIMITING (6 tests)
+// M3.8: RATE LIMITING (2 tests)
 // ============================================================================
 
 describe('M3.8: Rate Limiting', () => {
-  it('M3.8.1: should fetch rate limit status for provider', async () => {
-    renderWithProvider(<RateLimitDisplay provider="google" />);
-    
-    await waitFor(() => {
-      expect(screen.getByTestId('rate-limit-container')).toBeInTheDocument();
-    });
-  });
-
-  it('M3.8.2: should display quota usage (X/Y)', async () => {
-    renderWithProvider(<RateLimitDisplay provider="google" />);
-    
-    await waitFor(() => {
-      const usageText = screen.getByTestId('rate-limit-usage');
-      expect(usageText).toBeInTheDocument();
-    });
-  });
-
-  it('M3.8.3: should display quota reset time', async () => {
-    renderWithProvider(<RateLimitDisplay provider="google" />);
-    
-    await waitFor(() => {
-      const resetText = screen.queryByTestId('rate-limit-reset');
-      if (resetText) {
-        expect(resetText).toBeInTheDocument();
-      }
-    });
-  });
-
-  it('M3.8.4: should warn user when quota is low (>90%)', async () => {
-    renderWithProvider(<RateLimitDisplay provider="elevenlabs" />);
-    
-    await waitFor(() => {
-      const warning = screen.queryByTestId('rate-limit-warning');
-      if (warning) {
-        expect(warning).toBeInTheDocument();
-      }
-    });
-  });
-
   it('M3.8.5: should prevent submission when quota exceeded (429)', async () => {
     server.use(ttsErrorHandlers.quotaExceeded);
     renderWithProvider(<GenerationSubmitForm />);
@@ -768,108 +727,6 @@ describe('M3.9: Error Handling', () => {
 });
 
 // ============================================================================
-// M3.10: QUALITY METRICS (6 tests)
-// ============================================================================
-
-describe('M3.10: Quality Metrics', () => {
-  it('M3.10.1: should verify audio format of generated file', async () => {
-    const mockMetrics = {
-      audioFormat: 'mp3',
-      audioSize: 15000,
-      audioDuration: 1.5,
-      quality: 95,
-    };
-    
-    renderWithProvider(<QualityMetrics metrics={mockMetrics} />);
-    
-    await waitFor(() => {
-      expect(screen.getByTestId('quality-metrics-container')).toBeInTheDocument();
-    });
-  });
-
-  it('M3.10.2: should verify audio duration matches text length estimate', async () => {
-    const mockMetrics = {
-      audioFormat: 'mp3',
-      audioSize: 15000,
-      audioDuration: 1.5,
-      quality: 95,
-    };
-    
-    renderWithProvider(<QualityMetrics metrics={mockMetrics} />);
-    
-    await waitFor(() => {
-      expect(screen.getByTestId('quality-metrics-container')).toBeInTheDocument();
-    });
-  });
-
-  it('M3.10.3: should verify audio bitrate is within provider specs', async () => {
-    const mockMetrics = {
-      audioFormat: 'mp3',
-      audioSize: 15000,
-      audioDuration: 1.5,
-      quality: 95,
-    };
-    
-    renderWithProvider(<QualityMetrics metrics={mockMetrics} />);
-    
-    await waitFor(() => {
-      expect(screen.getByTestId('quality-metrics-container')).toBeInTheDocument();
-    });
-  });
-
-  it('M3.10.4: should display audio file size', async () => {
-    const mockMetrics = {
-      audioFormat: 'mp3',
-      audioSize: 15000,
-      audioDuration: 1.5,
-      quality: 95,
-    };
-    
-    renderWithProvider(<QualityMetrics metrics={mockMetrics} />);
-    
-    await waitFor(() => {
-      expect(screen.getByTestId('quality-metrics-container')).toBeInTheDocument();
-    });
-  });
-
-  it('M3.10.5: should calculate and display quality score', async () => {
-    const mockMetrics = {
-      audioFormat: 'mp3',
-      audioSize: 15000,
-      audioDuration: 1.5,
-      quality: 95,
-    };
-    
-    renderWithProvider(<QualityMetrics metrics={mockMetrics} />);
-    
-    await waitFor(() => {
-      const qualityScore = screen.queryByTestId('quality-score');
-      if (qualityScore) {
-        expect(qualityScore).toBeInTheDocument();
-      }
-    });
-  });
-
-  it('M3.10.6: should detect and warn about low-quality audio', async () => {
-    const mockMetrics = {
-      audioFormat: 'mp3',
-      audioSize: 8000,
-      audioDuration: 1.5,
-      quality: 50,
-    };
-    
-    renderWithProvider(<QualityMetrics metrics={mockMetrics} />);
-    
-    await waitFor(() => {
-      const warning = screen.queryByTestId('quality-warning');
-      if (warning) {
-        expect(warning).toBeInTheDocument();
-      }
-    });
-  });
-});
-
-// ============================================================================
 // M3.11: STATE MANAGEMENT (7 tests)
 // ============================================================================
 
@@ -946,7 +803,7 @@ describe('M3.11: State Management', () => {
 });
 
 // ============================================================================
-// M3.12: COMPONENT INTEGRATION (8 tests)
+// M3.12: COMPONENT INTEGRATION (7 tests)
 // ============================================================================
 
 describe('M3.12: Component Integration', () => {
@@ -991,17 +848,6 @@ describe('M3.12: Component Integration', () => {
     await waitFor(() => {
       expect(screen.getByTestId('generation-history-container')).toBeInTheDocument();
     });
-  });
-
-  it('M3.12.6: should show rate limit info alongside generation form', async () => {
-    renderWithProvider(<GenerationSubmitForm />);
-    
-    await waitFor(() => {
-      const rateLimitInfo = screen.queryByTestId('rate-limit-info');
-      if (rateLimitInfo) {
-        expect(rateLimitInfo).toBeInTheDocument();
-      }
-    }, { timeout: 3000 });
   });
 
   it('M3.12.7: should handle full workflow: input → submit → poll → play → history', async () => {

@@ -70,12 +70,6 @@ export const mockEvaluationResponse = {
   feedback: 'Excellent voice sample with clear audio quality',
 };
 
-export const mockEvaluationProcessing = {
-  status: 'processing',
-  score: null,
-  feedback: null,
-};
-
 export const mockEvaluationError = {
   status: 'error',
   score: null,

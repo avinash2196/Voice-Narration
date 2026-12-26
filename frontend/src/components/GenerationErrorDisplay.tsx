@@ -21,7 +21,7 @@ export function GenerationErrorDisplay() {
       return 'Try a different provider or wait for quota reset.';
     }
     if (error.includes('not approved') || error.includes('invalid voice')) {
-      return 'Please select a valid voice from the approved list.';
+      return 'Please select a valid voice from the list.';
     }
     if (error.includes('provider')) {
       return 'The selected provider is unavailable. Try another one.';

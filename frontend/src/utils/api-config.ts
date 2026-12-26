@@ -8,7 +8,6 @@ export const API_CONFIG = {
   AUTH_SERVICE: import.meta.env.VITE_AUTH_API_BASE_URL || 'http://localhost:9000',
   VOICE_SERVICE: import.meta.env.VITE_VOICE_API_BASE_URL || 'http://localhost:8002',
   TTS_SERVICE: import.meta.env.VITE_TTS_API_BASE_URL || 'http://localhost:8003',
-  EVALUATION_SERVICE: import.meta.env.VITE_EVALUATION_API_BASE_URL || 'http://localhost:9000',
   JOBS_SERVICE: import.meta.env.VITE_JOBS_API_BASE_URL || 'http://localhost:9000',
 };
 

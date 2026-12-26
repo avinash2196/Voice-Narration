@@ -335,8 +335,8 @@ Not proven, with the gap accepted in the requirements (Q8, Q10): a live PostgreS
 | PM-1 Python packages and test repair | Completed on 2026-12-25 | See [PM-1 evidence](#pm-1-evidence). The GitHub check passed. Committed as 5600794. |
 | PM-2 Startup RED | Completed on 2026-12-25 | See [PM-2 evidence](#pm-2-evidence). Valid RED: the 5 new tests fail for the approved reasons. Committed as bc15560. |
 | PM-3 Startup GREEN | Completed on 2026-12-25 | See [PM-3 evidence](#pm-3-evidence). The 5 new tests pass; backend suite 105 passed, 17 skipped. Committed as bc15560. |
-| PM-4 Page content RED | Pending | |
-| PM-5 Page content GREEN | Pending | |
+| PM-4 Page content RED | Completed on 2026-12-25 | See [PM-4 evidence](#pm-4-evidence). Valid RED: the 19 new test cases fail for the approved reasons; the other 325 frontend tests pass. |
+| PM-5 Page content GREEN | Completed on 2026-12-26 | See [PM-5 evidence](#pm-5-evidence). The 19 PM-4 cases pass; frontend suite 344 passed, 0 failed, 0 skipped; type-check passes. |
 | PM-6 Play RED | Pending | |
 | PM-7 Play GREEN | Pending | |
 | PM-8 Lint | Pending | |
@@ -428,6 +428,70 @@ Backend suite in total: 105 passed, 17 skipped, 0 failed, as expected. The 5 tes
 - The commands ran in Git Bash instead of PowerShell, with `.venv/Scripts/python` called directly and `grep` instead of `Select-String`. The port and `Test-Path` checks ran in PowerShell.
 
 **Cleanup:** the tests stopped the services they started, and nothing listens on ports 8002 and 8003.
+
+### PM-4 evidence
+
+Run on 2026-12-25 on this machine, on `e40c7c6` plus the changes in `003_Implementation_Plan_PM-4.md`. Logs are `pm4-red-*.log` in the session's temporary folder.
+
+| Command | Result |
+| --- | --- |
+| `git status --short`, before any change | Only `CLAUDE.md` and `docs/.ai/public-readiness-fixes/` |
+| `git apply --check pm4-red.diff`, then `git apply pm4-red.diff` | Applied. `git diff` of the three modified files is identical to the diff in the Implementation Plan, and `page-content.spec.tsx` is identical to its code. |
+| `npx vitest --run tests/page-content.spec.tsx` | `Tests 19 failed (19)` |
+| `npx vitest --run tests/voice.spec.tsx` | `Tests 70 passed (70)` |
+| `npx vitest --run tests/tts.spec.tsx` | `Tests 83 passed (83)` |
+| `npx vitest --run tests/tts-provider-choice.spec.tsx` | `Tests 19 passed (19)` |
+| `npx vitest --run tests/auth.spec.tsx` | `Tests 73 passed (73)` |
+| `npx vitest --run tests/auth-api.spec.tsx` | `Tests 80 passed (80)` |
+| `git diff --patience -U0 -- frontend/tests`, filtered to removed test names | 17 lines: the tests marked PM-4 in [Tests Removed](#tests-removed) |
+| `git status --short`, after the tests | Only the five files in scope, `CLAUDE.md` and `docs/.ai/public-readiness-fixes/` |
+
+In total: 19 failed, 325 passed, 0 skipped, as expected. No new test passed. Each failure is at the test's check that something is absent, after the page, voice, player or message it belongs to had appeared:
+
+| Tests | Why they fail |
+| --- | --- |
+| PM-4.1, PM-4.2, PM-4.3 | The home page still names ElevenLabs or Azure, a character limit, and approval |
+| PM-4.4 (2 cases), PM-4.5 (2 cases) | The rate limit and the quality panel are still shown |
+| PM-4.6, PM-4.7, PM-4.10 (4 cases) | The text still mentions approval |
+| PM-4.8, PM-4.9 | The library still shows the voice length, and 2 approval statuses |
+| PM-4.11 | A duration is still shown for the chosen file |
+| PM-4.12 | One request to a service that does not exist: `GET http://localhost:9000/evaluate/voice/voice-5e6f7a8b/poll` |
+| PM-4.13 | The form still shows an evaluation after the upload |
+| PM-4.14 | `Server error: evaluation service temporarily unavailable` |
+
+PM-4.1, PM-4.2, PM-4.8 and PM-4.13 stop at their first failing check, so their later checks have not run yet. PM-5 must satisfy all of them.
+
+**Deviations:**
+
+- To save time, the six test files ran as separate `npx vitest --run` processes at the same time, from `frontend`, instead of the single `npm --prefix frontend test -- --run`. Every test in the planned command ran.
+- The commands ran in Git Bash instead of PowerShell, with `grep` instead of `Select-String`.
+
+**Cleanup:** no test process started by this run is still running.
+
+### PM-5 evidence
+
+Run on 2026-12-26 on this machine, on `e40c7c6` plus the uncommitted PM-4 changes and the changes in `004_Implementation_Plan_PM-5.md`. Logs are `pm5-green-*.log` in the session's temporary folder.
+
+| Command | Result |
+| --- | --- |
+| `git status --short`, before any change | Only the five PM-4 files, `CLAUDE.md` and `docs/.ai/public-readiness-fixes/` |
+| `git apply --check pm5.diff`, then `git apply pm5.diff`; the four files deleted | Applied. `git diff` of the 16 modified files is identical to the diff in the Implementation Plan. |
+| `npx vitest --run tests/page-content.spec.tsx` | `Tests 19 passed (19)` |
+| `npx vitest --run tests/voice.spec.tsx` | `Tests 70 passed (70)` |
+| `npx vitest --run tests/tts.spec.tsx` | `Tests 83 passed (83)` |
+| `npx vitest --run tests/tts-provider-choice.spec.tsx` | `Tests 19 passed (19)` |
+| `npx vitest --run tests/auth.spec.tsx` | `Tests 73 passed (73)` |
+| `npx vitest --run tests/auth-api.spec.tsx` | `Tests 80 passed (80)` |
+| `npm run type-check` | Exit code 0 |
+| `grep -ac "localhost:9000"` on the `voice` and `page-content` logs | `0` and `0` |
+| `ls frontend/tests/*.spec.tsx` | The six files above, so they are the full suite |
+| `git status --short`, after the tests | The 16 modified and 4 deleted files in scope, the five PM-4 files, `CLAUDE.md` and `docs/.ai/public-readiness-fixes/` |
+
+In total: 344 passed, 0 failed, 0 skipped, in one run. The slowest file took 24 seconds. The 19 cases that failed in PM-4 now pass in full, including the later checks of PM-4.1, PM-4.2, PM-4.8 and PM-4.13. The test files have the same content as before this milestone.
+
+**Deviations:** the logs went to the session's own temporary folder instead of one made with `mktemp -d`. The test and type-check commands are the planned ones.
+
+**Cleanup:** no test process started by this run is still running.
 
 ## Risks
 

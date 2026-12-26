@@ -38,10 +38,3 @@ export interface UploadProgress {
   speed: number;
   timeRemaining: number;
 }
-
-export interface EvaluationResult {
-  status: 'processing' | 'ready' | 'error';
-  score: number | null;
-  feedback: string | null;
-  progress?: number;
-}

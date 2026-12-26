@@ -95,31 +95,12 @@ export function VoiceLibrary() {
 
           return (
             <div key={voice.id} className="p-4 border rounded bg-gray-50">
-              <div className="flex items-start justify-between mb-2">
-                <div className="flex-1">
-                  <h3 className="font-semibold">{voice.name}</h3>
-                  <div className="text-sm text-gray-600 space-y-1 mt-2">
-                    <p>Format: {voice.format}</p>
-                    <p>Duration: {voice.duration} seconds</p>
-                    <p>Size: {(voice.fileSize / 1024 / 1024).toFixed(1)} MB</p>
-                    <p>Uploaded: {new Date(voice.uploadedAt).toLocaleDateString()}</p>
-                  </div>
-                </div>
-                <div className="flex flex-col gap-2">
-                  <span
-                    className={`px-2 py-1 rounded text-xs font-semibold text-white ${
-                      voice.status === 'approved'
-                        ? 'bg-green-500'
-                        : voice.status === 'rejected'
-                          ? 'bg-red-500'
-                          : 'bg-yellow-500'
-                    }`}
-                  >
-                    {voice.status.charAt(0).toUpperCase() + voice.status.slice(1)}
-                  </span>
-                  {voice.approvalScore !== null && (
-                    <span className="text-sm font-semibold">{voice.approvalScore}/100</span>
-                  )}
+              <div className="mb-2">
+                <h3 className="font-semibold">{voice.name}</h3>
+                <div className="text-sm text-gray-600 space-y-1 mt-2">
+                  <p>Format: {voice.format}</p>
+                  <p>Size: {(voice.fileSize / 1024 / 1024).toFixed(1)} MB</p>
+                  <p>Uploaded: {new Date(voice.uploadedAt).toLocaleDateString()}</p>
                 </div>
               </div>
 

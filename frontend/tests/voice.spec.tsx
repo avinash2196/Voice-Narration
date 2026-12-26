@@ -10,7 +10,6 @@ import { rest } from 'msw';
 
 // Import handlers
 import { voicesHandlers } from './mocks/voices-handlers';
-import { aiEvaluationHandlers } from './mocks/ai-evaluation-handlers';
 import { server } from './mocks/setup';
 import * as fixtures from './fixtures/voices';
 
@@ -25,7 +24,7 @@ import { VoiceProvider } from '@/context/VoiceContext';
 
 // Add voice handlers to server for these tests
 beforeEach(() => {
-  server.use(...voicesHandlers, ...aiEvaluationHandlers);
+  server.use(...voicesHandlers);
   // Mock localStorage for tests
   Object.defineProperty(window, 'localStorage', {
     value: {
@@ -404,20 +403,6 @@ describe('M2.4: File Selection & Preview', () => {
     
     await waitFor(() => {
       expect(screen.getByText(/5 KB|5KB/i)).toBeInTheDocument();
-    });
-  });
-
-  it('M2.4.6: should display audio duration estimate', async () => {
-    const user = userEvent.setup();
-    renderWithProviders(<VoiceUpload />);
-    
-    const fileInput = screen.getByLabelText(/upload|select file/i) as HTMLInputElement;
-    const file = new File(['audio'], 'test.mp3', { type: 'audio/mpeg' });
-    
-    await user.upload(fileInput, file);
-    
-    await waitFor(() => {
-      expect(screen.queryByText(/\d+:\d{2}|duration/i)).toBeInTheDocument();
     });
   });
 
@@ -863,127 +848,6 @@ describe('M2.7: Upload Errors', () => {
     await user.click(closeButton);
     
     expect(screen.queryByText(/server error/i)).not.toBeInTheDocument();
-  });
-});
-
-describe('M2.8: Quality Evaluation Polling', () => {
-  it('M2.8.1: should poll /evaluate/voice/:id/poll immediately after upload', async () => {
-    const user = userEvent.setup();
-    const pollSpy = vi.fn();
-    
-    server.use(
-      rest.get('*/evaluate/voice/:id/poll', (req, res, ctx) => {
-        pollSpy();
-        return res(ctx.json({ status: 'ready', score: 85 }));
-      })
-    );
-    
-    renderWithProviders(<VoiceUpload />);
-    
-    const fileInput = screen.getByLabelText(/upload|select file/i) as HTMLInputElement;
-    const file = new File(['audio'], 'test.mp3', { type: 'audio/mpeg' });
-    
-    await user.upload(fileInput, file);
-    const uploadButton = screen.getByRole('button', { name: /upload|save/i });
-    await user.click(uploadButton);
-    
-    await waitFor(() => {
-      expect(pollSpy).toHaveBeenCalled();
-    });
-  });
-
-  it('M2.8.3: should stop polling when status is ready', async () => {
-    const user = userEvent.setup();
-    const pollSpy = vi.fn();
-    
-    server.use(
-      rest.get('*/evaluate/voice/:id/poll', (req, res, ctx) => {
-        pollSpy();
-        return res(ctx.json({ status: 'ready', score: 85 }));
-      })
-    );
-    
-    renderWithProviders(<VoiceUpload />);
-    
-    const fileInput = screen.getByLabelText(/upload|select file/i) as HTMLInputElement;
-    const file = new File(['audio'], 'test.mp3', { type: 'audio/mpeg' });
-    
-    await user.upload(fileInput, file);
-    const uploadButton = screen.getByRole('button', { name: /upload|save/i });
-    await user.click(uploadButton);
-    
-    await waitFor(() => {
-      expect(pollSpy).toHaveBeenCalled();
-    });
-    
-    const initialCallCount = pollSpy.mock.calls.length;
-    
-    await new Promise(r => setTimeout(r, 100));
-    
-    expect(pollSpy.mock.calls.length).toBe(initialCallCount);
-  });
-
-  it('M2.8.5: should show "Evaluating..." status during polling', async () => {
-    const user = userEvent.setup();
-    server.use(
-      rest.get('*/evaluate/voice/:id/poll', (_req, res, ctx) => res(ctx.json({ status: 'evaluating' })))
-    );
-    
-    renderWithProviders(<VoiceUpload />);
-    
-    const fileInput = screen.getByLabelText(/upload|select file/i) as HTMLInputElement;
-    const file = new File(['audio'], 'test.mp3', { type: 'audio/mpeg' });
-    
-    await user.upload(fileInput, file);
-    const uploadButton = screen.getByRole('button', { name: /upload|save/i });
-    await user.click(uploadButton);
-    
-    await waitFor(() => {
-      expect(screen.getByText(/evaluating|checking quality/i)).toBeInTheDocument();
-    });
-  });
-
-  it('M2.8.6: should show progress indicator during polling', async () => {
-    const user = userEvent.setup();
-    server.use(
-      rest.get('*/evaluate/voice/:id/poll', (_req, res, ctx) => res(ctx.json({ status: 'evaluating', progress: 65 })))
-    );
-    
-    renderWithProviders(<VoiceUpload />);
-    
-    const fileInput = screen.getByLabelText(/upload|select file/i) as HTMLInputElement;
-    const file = new File(['audio'], 'test.mp3', { type: 'audio/mpeg' });
-    
-    await user.upload(fileInput, file);
-    const uploadButton = screen.getByRole('button', { name: /upload|save/i });
-    await user.click(uploadButton);
-    
-    await waitFor(() => {
-      expect(screen.getByRole('progressbar')).toBeInTheDocument();
-    });
-  });
-
-  it('M2.8.8: should allow user to cancel polling', async () => {
-    const user = userEvent.setup();
-    server.use(
-      rest.get('*/evaluate/voice/:id/poll', (_req, res, ctx) => res(ctx.json({ status: 'evaluating' })))
-    );
-    
-    renderWithProviders(<VoiceUpload />);
-    
-    const fileInput = screen.getByLabelText(/upload|select file/i) as HTMLInputElement;
-    const file = new File(['audio'], 'test.mp3', { type: 'audio/mpeg' });
-    
-    await user.upload(fileInput, file);
-    const uploadButton = screen.getByRole('button', { name: /upload|save/i });
-    await user.click(uploadButton);
-    
-    const cancelButton = await screen.findByRole('button', { name: /cancel/i });
-    await user.click(cancelButton);
-    
-    await waitFor(() => {
-      expect(screen.queryByText(/evaluating/i)).not.toBeInTheDocument();
-    });
   });
 });
 
