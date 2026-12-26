@@ -2,15 +2,15 @@
 // M3-GREEN TESTS: TTS Generation & Voice Synthesis (83 tests)
 // ============================================================================
 
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 
 // Import handlers and fixtures
 import { ttsHandlers, ttsErrorHandlers } from './mocks/tts-handlers';
 import { server } from './mocks/setup';
-import { textSamples, mockVoice1, mockVoice2, mockVoice3, mockGenerationHistory, mockRateLimit } from './fixtures/tts';
+import { textSamples } from './fixtures/tts';
 
 // Import components
 import { TextToSpeechInput } from '../src/components/TextToSpeechInput';
@@ -20,7 +20,7 @@ import { GenerationSubmitForm } from '../src/components/GenerationSubmitForm';
 import { AudioPlayer } from '../src/components/AudioPlayer';
 import { GenerationHistory } from '../src/components/GenerationHistory';
 import { TTSProvider } from '../src/context/TTSContext';
-import { AuthProvider, AuthContext } from '../src/context/AuthContext';
+import { AuthContext } from '../src/context/AuthContext';
 
 // Helper component to provide authenticated auth context
 function AuthenticatedWrapper({ children }: { children: React.ReactNode }) {
@@ -187,7 +187,6 @@ describe('M3.2: Voice Selection', () => {
   });
 
   it('M3.2.4: should allow selecting a voice', async () => {
-    const user = userEvent.setup();
     renderWithProvider(<VoiceSelector />);
     
     // Wait for voice select to load
@@ -473,7 +472,6 @@ describe('M3.6: Audio Playback', () => {
   });
 
   it('M3.6.2: should play audio when play button clicked', async () => {
-    const user = userEvent.setup();
     const mockAudioUrl = 'http://localhost:8003/generate/gen-1/audio';
     renderWithProvider(<AudioPlayer generationId="gen-ready" audioUrl={mockAudioUrl} />);
     

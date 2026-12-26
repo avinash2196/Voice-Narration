@@ -1,6 +1,5 @@
 import React, { createContext, useReducer, ReactNode } from 'react';
 import { TTSState, TTSAction } from '@/types/tts';
-import { Voice } from '@/types/voice';
 
 export const TTSContext = createContext<{
   state: TTSState;

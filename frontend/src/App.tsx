@@ -219,7 +219,7 @@ function HomePageContent({ onLogout }: { onLogout: () => void }) {
           </h2>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
             <div>
-              <h3 style={{ fontWeight: 'bold', color: '#1f2937', marginBottom: '8px' }}>What's the workflow?</h3>
+              <h3 style={{ fontWeight: 'bold', color: '#1f2937', marginBottom: '8px' }}>What&apos;s the workflow?</h3>
               <p style={{ fontSize: '14px', color: '#6b7280' }}>
                 1️⃣ Record or upload voice → 2️⃣ Choose Chatterbox and your voice → 3️⃣ Generate speech
               </p>

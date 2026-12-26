@@ -3,7 +3,7 @@
 // ============================================================================
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { rest } from 'msw';
@@ -19,7 +19,7 @@ import { VoiceUpload } from '@/components/VoiceUpload';
 import { VoiceLibrary } from '@/components/VoiceLibrary';
 
 // Import providers and context
-import { AuthProvider, AuthContext } from '@/context/AuthContext';
+import { AuthContext } from '@/context/AuthContext';
 import { VoiceProvider } from '@/context/VoiceContext';
 
 // Add voice handlers to server for these tests
@@ -44,7 +44,7 @@ afterEach(() => {
 
 // Helper function to render components with required providers
 function renderWithProviders(component: React.ReactElement, { initialAuthState = null } = {}) {
-  let authContextValue = {
+  const authContextValue = {
     user: null,
     token: 'mock-jwt-token',
     refreshToken: 'mock-refresh-token',
@@ -773,7 +773,7 @@ describe('M2.7: Upload Errors', () => {
   it('M2.7.6: should show error when network unavailable', async () => {
     const user = userEvent.setup();
     server.use(
-      rest.post('*/voice/upload', (_req, res, ctx) => res.networkError('Failed to connect'))
+      rest.post('*/voice/upload', (_req, res) => res.networkError('Failed to connect'))
     );
     
     renderWithProviders(<VoiceUpload />);
@@ -1265,7 +1265,6 @@ describe('M2.13: State Management', () => {
   });
 
   it('M2.13.6: should track loading state during async operations', async () => {
-    const user = userEvent.setup();
     server.use(
       rest.get('*/voice/list', (_req, res, ctx) => res(ctx.json({ voices: fixtures.mockVoices })))
     );

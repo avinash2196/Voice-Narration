@@ -3,7 +3,7 @@
 // ============================================================================
 
 import { rest } from 'msw';
-import { errorResponses, mockGeneration1, mockGenerationHistory, mockRateLimit } from '../fixtures/tts';
+import { errorResponses, mockGenerationHistory, mockRateLimit } from '../fixtures/tts';
 
 const TTS_API_BASE_URL = 'http://localhost:8003';
 const VOICE_API_BASE_URL = 'http://localhost:8002';
@@ -114,8 +114,6 @@ export const ttsHandlers = [
   // GET /generate/:id/audio - Stream generated audio
   // ========================================================================
   rest.get(`${TTS_API_BASE_URL}/generate/:id/audio`, (req, res, ctx) => {
-    const { id } = req.params;
-
     // Simulate audio stream
     const audioData = new Uint8Array([
       0xff, 0xfb, 0x90, 0x00, // MP3 header

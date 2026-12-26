@@ -1,5 +1,5 @@
 import { API_CONFIG } from '@/utils/api-config';
-import type { Voice, UploadProgress } from '@/types/voice';
+import type { Voice } from '@/types/voice';
 import type { ApiError } from '@/types/api';
 
 export class VoiceAPI {

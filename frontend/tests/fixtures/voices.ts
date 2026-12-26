@@ -121,7 +121,6 @@ export function createMockVoiceList(count: number = 3) {
 
 export function createMockFile(
   name = 'voice-sample.mp3',
-  size = 5000000,
   type = 'audio/mpeg'
 ): File {
   const blob = new Blob(['mock audio content'], { type });

@@ -1,4 +1,4 @@
-import React, { createContext, useReducer, useCallback, ReactNode } from 'react';
+import React, { createContext, useReducer, ReactNode } from 'react';
 import type { Voice, VoiceContextType, VoiceAction } from '@/types/voice';
 
 export const VoiceContext = createContext<VoiceContextType | undefined>(undefined);

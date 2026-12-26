@@ -1,16 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { server } from './mocks/setup';
-import { http, HttpResponse } from 'msw';
-import { AUTH_API_BASE_URL } from '../src/utils/constants';
-import {
-  validSignupRequest,
-  invalidSignupRequests,
-  validLoginRequest,
-  invalidLoginRequests,
-  mockAuthResponse,
-  mockAuthErrors,
-  testUser,
-} from './fixtures/users';
 
 describe('Authentication Module (M1-RED)', () => {
   beforeEach(() => {

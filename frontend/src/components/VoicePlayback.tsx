@@ -1,8 +1,4 @@
-interface VoicePlaybackProps {
-  voiceUrl?: string;
-}
-
-export function VoicePlayback({ voiceUrl }: VoicePlaybackProps) {
+export function VoicePlayback() {
   return (
     <div className="voice-playback p-4 border rounded">
       <div className="flex gap-2 mb-4">

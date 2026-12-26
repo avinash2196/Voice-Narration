@@ -77,8 +77,6 @@ export const voicesHandlers = [
 
   // DELETE /voices/:id - Delete voice
   rest.delete(`${VOICES_API_BASE}/voices/:id`, (req, res, ctx) => {
-    const { id } = req.params;
-
     // Check auth header
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) {

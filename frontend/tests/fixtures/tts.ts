@@ -397,6 +397,6 @@ export function createMockStreamingResponse(chunkCount: number = 5) {
 }
 
 export const mockStreamingEventSource = {
-  addEventListener: (event: string, callback: Function) => {},
+  addEventListener: () => {},
   close: () => {},
 };
